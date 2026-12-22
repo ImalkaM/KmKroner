@@ -73,6 +73,8 @@ KmKroner.xctestplan   → both test bundles, code coverage on
 - Use `@Query` in views for reactive SwiftData fetching where it keeps things
   simple; move to a ViewModel-driven fetch if the query logic gets complex
 - Prefer small, single-purpose views over large ones
+- Prefer simple, common Swift over clever or advanced syntax, even if it takes
+  a line or two more. If advanced syntax is unavoidable, explain it
 - Commit after each working feature, with a message explaining what and why
 
 ## Workflow preferences
@@ -81,8 +83,11 @@ KmKroner.xctestplan   → both test bundles, code coverage on
 - Build incrementally: one feature at a time (scaffold → model → ViewModel
   → View → wire up → run), not the whole app in one pass
 - Keep each ticket's change to about 250 lines, tests included, so it can be
-  reviewed and learned from in one sitting. Tests ship with the code they
-  test. If a change grows past that, stop and split the ticket.
+  reviewed and learned from in one sitting. If a change grows past that,
+  stop and split the ticket.
+- Write tests only where they are really needed: logic where a mistake would
+  give wrong km, wrong days or lost data. Skip tests for simple or obvious
+  code. Needed tests ship with the code they test.
 - After the plan is confirmed, build the ticket in small chunks, one at a
   time. Each chunk is one idea (about 30–80 lines) that builds and passes its
   tests. Show it, explain it in plain words, commit it, then wait for my OK
