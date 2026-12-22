@@ -6,7 +6,6 @@
 import Contacts
 import MapKit
 import Observation
-import SwiftUI
 
 /// One search suggestion, e.g. "Søndergade 1" / "8000 Aarhus C, Danmark".
 struct AddressSuggestion: Identifiable {
@@ -14,19 +13,38 @@ struct AddressSuggestion: Identifiable {
     let title: String
     let subtitle: String
     fileprivate let completion: MKLocalSearchCompletion
+
+    /// The default completion is empty, for previews and tests that never look it up.
+    init(title: String, subtitle: String, completion: MKLocalSearchCompletion = .init()) {
+        self.title = title
+        self.subtitle = subtitle
+        self.completion = completion
+    }
 }
 
 /// Address autocomplete for Danish addresses, on Apple Maps. Needs no location permission.
 // NSObject because MKLocalSearchCompleter reports through an Objective-C delegate.
 @Observable
 final class AddressSearch: NSObject {
+    /// Where the search is now. One enum, so the screen can't show two states at once.
+    enum Phase {
+        case idle
+        case searching
+        case results([AddressSuggestion])
+        case noMatch
+        /// MapKit couldn't answer, usually because there's no network.
+        case failed
+        /// Looking up the full address of the tapped suggestion.
+        case resolving
+        case picked(PickedAddress)
+    }
+
     /// What the user typed. Changes reach MapKit 250 ms after typing stops.
     var query = "" {
-        didSet { scheduleSearch() }
+        // SwiftUI can write the same text again, e.g. when the field loses focus.
+        didSet { if query != oldValue { scheduleSearch() } }
     }
-    private(set) var suggestions: [AddressSuggestion] = []
-    /// Set when MapKit fails, e.g. with no network.
-    private(set) var error: (any Error)?
+    private(set) var phase = Phase.idle
 
     /// Biases results to Denmark, Bornholm included. A bias, not a filter.
     static let denmark = MKCoordinateRegion(
@@ -36,6 +54,10 @@ final class AddressSearch: NSObject {
 
     @ObservationIgnored private let completer = MKLocalSearchCompleter()
     @ObservationIgnored private var pending: Task<Void, Never>?
+    /// The text MapKit was last asked about.
+    @ObservationIgnored private var submitted = ""
+    /// The latest suggestions, for going back from a picked address.
+    @ObservationIgnored private var lastSuggestions: [AddressSuggestion] = []
     private let debounce: Duration
 
     init(debounce: Duration = .milliseconds(250)) {
@@ -46,8 +68,48 @@ final class AddressSearch: NSObject {
         completer.delegate = self
     }
 
-    /// Looks up the full address and coordinate of a picked suggestion.
-    func resolve(_ suggestion: AddressSuggestion) async throws -> PickedAddress {
+    /// Looks up a tapped suggestion and moves to `.picked` for the user to confirm.
+    func pick(_ suggestion: AddressSuggestion) async {
+        pending?.cancel()
+        completer.cancel()
+        phase = .resolving
+        let result: Phase
+        do {
+            result = .picked(try await resolve(suggestion))
+        } catch {
+            result = .failed
+        }
+        // Typing during the lookup starts a new search; don't overwrite it.
+        guard case .resolving = phase else { return }
+        phase = result
+    }
+
+    /// Goes back from a picked address to the suggestions.
+    func searchAgain() {
+        phase = Self.phase(for: lastSuggestions)
+    }
+
+    /// Repeats the search after a failure.
+    func retry() {
+        // Cleared first, since MapKit may ignore the text it already has.
+        completer.queryFragment = ""
+        submitted = ""
+        phase = .idle
+        submit(query.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// The phase for MapKit's suggestions.
+    static func phase(for suggestions: [AddressSuggestion]) -> Phase {
+        suggestions.isEmpty ? .noMatch : .results(suggestions)
+    }
+
+    /// The phase for MapKit's error. It reports "no match" as an error too.
+    static func phase(for error: any Error) -> Phase {
+        (error as? MKError)?.code == .placemarkNotFound ? .noMatch : .failed
+    }
+
+    /// Looks up the full address and coordinate of a suggestion.
+    private func resolve(_ suggestion: AddressSuggestion) async throws -> PickedAddress {
         let request = MKLocalSearch.Request(completion: suggestion.completion)
         request.resultTypes = .address
         request.region = Self.denmark
@@ -63,15 +125,34 @@ final class AddressSearch: NSObject {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             completer.cancel()
-            suggestions = []
-            error = nil
+            submitted = ""
+            phase = .idle
             return
         }
         pending = Task { [weak self, debounce] in
             try? await Task.sleep(for: debounce)
             guard !Task.isCancelled else { return }
-            self?.completer.queryFragment = text
+            self?.submit(text)
         }
+    }
+
+    private func submit(_ text: String) {
+        // MapKit doesn't answer twice for the same text, so we'd wait forever.
+        guard !text.isEmpty, text != submitted else { return }
+        submitted = text
+        // Old results stay up until the new ones arrive, so the list doesn't flicker.
+        if case .results = phase {} else { phase = .searching }
+        completer.queryFragment = text
+    }
+
+    /// Shows MapKit's answer, unless the user has cleared the field or picked an address.
+    private func receive(_ newPhase: Phase, suggestions: [AddressSuggestion] = []) {
+        switch phase {
+        case .idle, .resolving, .picked: return
+        case .searching, .results, .noMatch, .failed: break
+        }
+        lastSuggestions = suggestions
+        phase = newPhase
     }
 }
 
@@ -80,18 +161,16 @@ final class AddressSearch: NSObject {
 extension AddressSearch: MKLocalSearchCompleterDelegate {
     nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
         MainActor.assumeIsolated {
-            suggestions = self.completer.results.map {
+            let suggestions = self.completer.results.map {
                 AddressSuggestion(title: $0.title, subtitle: $0.subtitle, completion: $0)
             }
-            error = nil
+            receive(Self.phase(for: suggestions), suggestions: suggestions)
         }
     }
 
     nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: any Error) {
         MainActor.assumeIsolated {
-            suggestions = []
-            // "No match" isn't a failure; the list is just empty.
-            self.error = (error as? MKError)?.code == .placemarkNotFound ? nil : error
+            receive(Self.phase(for: error))
         }
     }
 }
@@ -107,38 +186,3 @@ private extension PickedAddress {
         )
     }
 }
-
-#if DEBUG
-/// Throwaway canvas for trying live search; replaced by AddressSearchView in T2.1b.
-private struct AddressSearchPlayground: View {
-    @State private var search = AddressSearch()
-    @State private var picked: PickedAddress?
-
-    var body: some View {
-        List {
-            TextField("Address", text: $search.query)
-            if let picked {
-                Text("\(picked.formattedAddress)\n\(picked.latitude), \(picked.longitude)")
-                    .font(.caption)
-            }
-            if let error = search.error {
-                Text(error.localizedDescription).foregroundStyle(.red)
-            }
-            ForEach(search.suggestions) { suggestion in
-                Button {
-                    Task { picked = try? await search.resolve(suggestion) }
-                } label: {
-                    VStack(alignment: .leading) {
-                        Text(suggestion.title)
-                        Text(suggestion.subtitle).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-    }
-}
-
-#Preview("Address search") {
-    AddressSearchPlayground()
-}
-#endif

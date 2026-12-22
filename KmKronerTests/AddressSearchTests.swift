@@ -6,11 +6,12 @@
 import Contacts
 import CoreLocation
 import Foundation
+import MapKit
 import Testing
 @testable import KmKroner
 
 /// Tests for turning MapKit's postal parts into a `PickedAddress`, and the
-/// no-location-permission rule. Live search is checked by hand in the preview.
+/// no-location-permission rule. Live search is checked by hand in the app.
 struct AddressSearchTests {
     /// Postal parts as MapKit would return them.
     struct Parts: Sendable, CustomTestStringConvertible {
@@ -52,5 +53,45 @@ struct AddressSearchTests {
     @Test func appDeclaresNoLocationUsage() {
         let keys = Bundle.main.infoDictionary?.keys.filter { $0.hasPrefix("NSLocation") } ?? []
         #expect(keys.isEmpty, "Location keys found: \(keys)")
+    }
+}
+
+/// How MapKit's answers map to what the search screen shows.
+@MainActor
+struct AddressSearchPhaseTests {
+    @Test func suggestionsAreShownAsResults() {
+        let phase = AddressSearch.phase(for: [AddressSuggestion(title: "Vestergade", subtitle: "5000 Odense C")])
+        guard case .results(let shown) = phase else {
+            Issue.record("Expected results, got \(phase)"); return
+        }
+        #expect(shown.map(\.title) == ["Vestergade"])
+    }
+
+    @Test func noSuggestionsIsNoMatch() {
+        guard case .noMatch = AddressSearch.phase(for: []) else {
+            Issue.record("Expected no match"); return
+        }
+    }
+
+    @Test func notFoundErrorIsNoMatchNotFailure() {
+        guard case .noMatch = AddressSearch.phase(for: MKError(.placemarkNotFound)) else {
+            Issue.record("Expected no match"); return
+        }
+    }
+
+    @Test(arguments: [MKError.Code.serverFailure, .loadingThrottled, .unknown])
+    func otherErrorsAreFailures(_ code: MKError.Code) {
+        guard case .failed = AddressSearch.phase(for: MKError(code)) else {
+            Issue.record("Expected a failure"); return
+        }
+    }
+
+    /// With nothing to search for, a spinner would never end.
+    @Test func retryWithNoTextGoesBackToIdle() {
+        let search = AddressSearch()
+        search.retry()
+        guard case .idle = search.phase else {
+            Issue.record("Expected idle, got \(search.phase)"); return
+        }
     }
 }
