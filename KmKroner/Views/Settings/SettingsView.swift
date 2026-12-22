@@ -7,12 +7,6 @@ import SwiftUI
 
 /// Placeholder for settings (home address, workplaces, etc.).
 struct SettingsView: View {
-    #if DEBUG
-    // Temporary way to reach address search; the home screen (T2.3a) replaces it.
-    @State private var isTryingSearch = false
-    @State private var searchOutcome = "Nothing picked"
-    #endif
-
     var body: some View {
         NavigationStack {
             List {
@@ -21,20 +15,11 @@ struct SettingsView: View {
                 }
                 #if DEBUG
                 Section("Debug") {
-                    Button("Try address search") { isTryingSearch = true }
-                    Text(searchOutcome)
+                    NavigationLink("Try a route") { RouteTryoutView() }
                 }
                 #endif
             }
             .navigationTitle("Settings")
-            #if DEBUG
-            .sheet(isPresented: $isTryingSearch) {
-                AddressSearchView(
-                    onPick: { searchOutcome = "\($0.formattedAddress) (\($0.latitude), \($0.longitude))" },
-                    onEnterManually: { searchOutcome = "Manual km chosen" }
-                )
-            }
-            #endif
         }
     }
 }
