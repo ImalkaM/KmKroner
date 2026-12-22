@@ -42,8 +42,19 @@ struct WorkplaceFormView: View {
                         Text("My own number").tag(DistanceSource.manual)
                         Text("SKAT’s calculator").tag(DistanceSource.skat)
                     }
+                    Picker("Toll bridge", selection: $model.bridge) {
+                        Text("None").tag(nil as Bridge?)
+                        ForEach(Bridge.allCases, id: \.self) { bridge in
+                            Text(bridge.name).tag(bridge as Bridge?)
+                        }
+                    }
                 } footer: {
                     Text("From home to work and back again.")
+                }
+                Section {
+                    Toggle("Employer pays for the driving", isOn: $model.employerPays)
+                } footer: {
+                    Text("You can’t get a deduction for trips your employer pays for.")
                 }
                 Section("Colour") {
                     WorkplaceColorPicker(selection: $model.color)

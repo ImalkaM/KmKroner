@@ -25,6 +25,10 @@ final class WorkplaceFormViewModel {
     var distanceSource = DistanceSource.manual
     /// The address the user just picked, or `nil` if they haven't picked a new one.
     var newAddress: PickedAddress?
+    /// The toll bridge on the way, or `nil` when there is none.
+    var bridge: Bridge?
+    /// Whether the employer pays for the driving. New trips start with this answer.
+    var employerPays = false
     var color = WorkplaceColor.blue
     /// Why saving failed, in words the form can show.
     private(set) var errorMessage: String?
@@ -42,6 +46,8 @@ final class WorkplaceFormViewModel {
             roundTripKm = workplace.roundTripKm
             // After the km, because setting the km can change the source.
             distanceSource = workplace.distanceSource
+            bridge = workplace.bridge
+            employerPays = workplace.defaultReimbursed
             color = WorkplaceColor(rawValue: workplace.colorTag) ?? .blue
         }
     }
@@ -81,6 +87,8 @@ final class WorkplaceFormViewModel {
         // Logged trips keep their own km; this only counts for new ones.
         target.roundTripKm = roundTripKm
         target.distanceSource = distanceSource
+        target.bridge = bridge
+        target.defaultReimbursed = employerPays
         target.colorTag = color.rawValue
 
         do {
