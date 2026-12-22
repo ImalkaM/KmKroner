@@ -27,11 +27,18 @@ struct SampleData: PreviewModifier {
     static let lastDayKey = "2026-11-10"
     static let tripCount = 33  // 16 Esmark + 16 Wolt + extra Wolt on 9 Nov
 
-    /// Inserts a home, Esmark (Mon/Wed/Fri) and Wolt (Tue/Thu/Sat) with their
+    /// Inserts two homes, Esmark (Mon/Wed/Fri) and Wolt (Tue/Thu/Sat) with their
     /// trips, including a split shift and a day at both.
     static func populate(_ context: ModelContext) {
         let calendar = DayCalendar.copenhagen
 
+        let earlierHome = HomeAddress(
+            label: "Home",
+            formattedAddress: "Vestergade 10, 5000 Odense C",
+            latitude: 55.3959, longitude: 10.3883,
+            validFrom: calendar.date(fromDayKey: "2023-03-01")!,
+            validTo: calendar.date(fromDayKey: "2025-01-01")!
+        )
         let home = HomeAddress(
             label: "Home",
             formattedAddress: "Søndergade 1, 8000 Aarhus C",
@@ -56,6 +63,7 @@ struct SampleData: PreviewModifier {
             distanceSource: .manual,
             colorTag: "teal"
         )
+        context.insert(earlierHome)
         context.insert(home)
         context.insert(esmark)
         context.insert(wolt)

@@ -7,9 +7,17 @@ import SwiftUI
 
 /// Placeholder for settings (home address, workplaces, etc.).
 struct SettingsView: View {
+    /// The screens Settings can open.
+    enum Destination {
+        case home
+    }
+
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    NavigationLink("Home address", value: Destination.home)
+                }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.appVersion)
                 }
@@ -20,6 +28,11 @@ struct SettingsView: View {
                 #endif
             }
             .navigationTitle("Settings")
+            .navigationDestination(for: Destination.self) { destination in
+                switch destination {
+                case .home: HomeAddressView()
+                }
+            }
         }
     }
 }

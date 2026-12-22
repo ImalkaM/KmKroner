@@ -177,7 +177,7 @@ struct ModelTests {
         let trips = try context.fetch(FetchDescriptor<Trip>())
         #expect(workplaces.count == 2)
         #expect(trips.count == SampleData.tripCount)
-        #expect(try context.fetchCount(FetchDescriptor<HomeAddress>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<HomeAddress>()) == 2)
 
         let keys = trips.map(\.dayKey)
         #expect(keys.min() == SampleData.firstDayKey)

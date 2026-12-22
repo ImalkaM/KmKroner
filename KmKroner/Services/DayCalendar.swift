@@ -93,6 +93,18 @@ nonisolated struct DayCalendar: Sendable {
         return result
     }
 
+    /// Local midnight at the start of the day before `date`.
+    func dayBefore(_ date: Date) -> Date {
+        calendar.date(byAdding: .day, value: -1, to: startOfDay(date))!
+    }
+
+    /// The day as text for the screen, e.g. "9 Nov 2026", in the phone's language.
+    func dayText(_ date: Date) -> String {
+        var style = Date.FormatStyle(date: .abbreviated, time: .omitted)
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
     /// Whether `date` falls on a day after today. A later time today is not
     /// in the future: trips are logged per day, so today is always loggable.
     ///
