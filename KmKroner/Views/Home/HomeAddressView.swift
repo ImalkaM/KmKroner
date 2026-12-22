@@ -9,6 +9,8 @@ import SwiftUI
 /// Shows where the user lives now, and where they lived before.
 struct HomeAddressView: View {
     @Query(sort: \HomeAddress.validFrom, order: .reverse) private var homes: [HomeAddress]
+    @Environment(HomeStore.self) private var store
+    @State private var isSettingHome = false
 
     private var currentHomes: [HomeAddress] { homes.filter { $0.isCurrent } }
     private var earlierHomes: [HomeAddress] { homes.filter { !$0.isCurrent } }
@@ -36,6 +38,12 @@ struct HomeAddressView: View {
             }
         }
         .navigationTitle("Home address")
+        .toolbar {
+            Button(homes.isEmpty ? "Set home" : "I moved") { isSettingHome = true }
+        }
+        .sheet(isPresented: $isSettingHome) {
+            MoveHomeView(model: MoveHomeViewModel(store: store, isFirstHome: homes.isEmpty))
+        }
     }
 
     private func row(for home: HomeAddress) -> some View {
