@@ -23,4 +23,19 @@ struct RouteDistanceTests {
         #expect(try await provider.drivingDistance(from: work, to: home) == 23_600)
         #expect(provider.requestCount == 2)
     }
+    @Test(arguments: [
+        (there: 23_400.0, back: 23_600.0, km: 47.0),
+        // Rounding each way first would give 23 + 23 = 46.
+        (there: 23_400.0, back: 23_400.0, km: 47.0),
+        (there: 10_200.0, back: 10_200.0, km: 20.0),
+    ])
+    func roundTripAddsBothWaysThenRounds(there: Double, back: Double, km: Double) async throws {
+        let provider = MockRouteProvider { start, _ in
+            start.latitude == home.latitude ? there : back
+        }
+        let service = RouteDistanceService(provider: provider)
+
+        #expect(try await service.roundTripKm(home: home, work: work) == km)
+        #expect(provider.requestCount == 2)
+    }
 }
