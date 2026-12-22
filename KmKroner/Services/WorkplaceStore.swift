@@ -56,6 +56,25 @@ final class WorkplaceStore {
         try context.save()
     }
 
+    /// Looks up the km from `home` and saves it on the workplace. Logged trips keep their km.
+    func measureKm(
+        of workplace: Workplace,
+        from home: HomeAddress,
+        using routes: RouteDistanceService,
+        recalculate: Bool = false
+    ) async throws {
+        // If this fails, the function stops here and the workplace is unchanged.
+        let km = try await routes.roundTripKm(
+            home: home.coordinate,
+            work: workplace.coordinate,
+            recalculate: recalculate
+        )
+        workplace.roundTripKm = km
+        workplace.distanceSource = .route
+        workplace.distanceUpdatedAt = .now
+        try context.save()
+    }
+
     /// Sets the workplace's round-trip km and updates the km saved on its
     /// trips from `day` onwards (FR-07). Earlier trips keep their km.
     func applyKm(_ km: Double, to workplace: Workplace, from day: Date) throws {
