@@ -8,7 +8,8 @@ import SwiftUI
 
 /// Lists the workplaces the user drives to, and the ones they have archived.
 struct WorkplaceListView: View {
-    @Query(sort: \Workplace.name) private var workplaces: [Workplace]
+    // Animated, or a row being brought back gets stuck over the "Archived" header for a moment.
+    @Query(sort: \Workplace.name, animation: .default) private var workplaces: [Workplace]
     @Environment(WorkplaceStore.self) private var store
     @State private var isShowingError = false
     @State private var errorMessage = ""
