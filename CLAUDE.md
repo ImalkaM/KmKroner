@@ -83,5 +83,9 @@ KmKroner.xctestplan   → both test bundles, code coverage on
 - Keep each ticket's change to about 250 lines, tests included, so it can be
   reviewed and learned from in one sitting. Tests ship with the code they
   test. If a change grows past that, stop and split the ticket.
+- After the plan is confirmed, build the ticket in small chunks, one at a
+  time. Each chunk is one idea (about 30–80 lines) that builds and passes its
+  tests. Show it, explain it in plain words, commit it, then wait for my OK
+  before starting the next one. The plan lists the chunks.
 - When reviewing existing code, flag non-idiomatic SwiftUI/SwiftData
   patterns even if not directly asked
