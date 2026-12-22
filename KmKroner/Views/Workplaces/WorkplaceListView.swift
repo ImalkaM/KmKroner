@@ -13,9 +13,9 @@ struct WorkplaceListView: View {
     @Environment(WorkplaceStore.self) private var store
     @State private var isShowingError = false
     @State private var errorMessage = ""
-    #if DEBUG
-    @Environment(TripStore.self) private var trips
-    #endif
+    @State private var isAdding = false
+    /// The workplace whose form is open, or `nil` when none is.
+    @State private var editing: Workplace?
 
     private var active: [Workplace] { workplaces.filter { !$0.isArchived } }
     private var archived: [Workplace] { workplaces.filter { $0.isArchived } }
@@ -38,7 +38,7 @@ struct WorkplaceListView: View {
                 ContentUnavailableView(
                     "No workplaces yet",
                     systemImage: "building.2",
-                    description: Text("The places you drive to for work will show here.")
+                    description: Text("Tap + to add a place you drive to for work.")
                 )
             }
         }
@@ -48,19 +48,29 @@ struct WorkplaceListView: View {
         } message: {
             Text(errorMessage)
         }
-        #if DEBUG
-        .toolbar { Button("Add samples") { addSamples() } }
-        #endif
+        .toolbar {
+            Button("Add workplace", systemImage: "plus") { isAdding = true }
+        }
+        .sheet(isPresented: $isAdding) {
+            WorkplaceFormView(model: WorkplaceFormViewModel(store: store))
+        }
+        .sheet(item: $editing) { workplace in
+            WorkplaceFormView(model: WorkplaceFormViewModel(store: store, workplace: workplace))
+        }
     }
 
     private func row(for workplace: Workplace) -> some View {
-        HStack {
-            WorkplaceBadge(name: workplace.name, colorTag: workplace.colorTag)
-            Text(workplace.name)
-            Spacer()
-            Text("\(workplace.roundTripKm, format: .number) km")
-                .foregroundStyle(.secondary)
+        Button { editing = workplace } label: {
+            HStack {
+                WorkplaceBadge(name: workplace.name, colorTag: workplace.colorTag)
+                Text(workplace.name)
+                Spacer()
+                Text("\(workplace.roundTripKm, format: .number) km")
+                    .foregroundStyle(.secondary)
+            }
         }
+        // Buttons draw their text in blue; this keeps it looking like a normal row.
+        .tint(.primary)
         // No full swipe, so a quick swipe can't archive or delete by accident.
         .swipeActions(allowsFullSwipe: false) {
             if workplace.isArchived {
@@ -86,17 +96,6 @@ struct WorkplaceListView: View {
             isShowingError = true
         }
     }
-
-    #if DEBUG
-    /// Temporary, until the form (T2.4b) can add workplaces: one with a trip and one without.
-    private func addSamples() {
-        let esmark = Workplace(name: "Esmark", roundTripKm: 42.6, colorTag: "blue")
-        let wolt = Workplace(name: "Wolt Courier", roundTripKm: 18, colorTag: "teal")
-        try? store.add(esmark)
-        try? store.add(wolt)
-        _ = try? trips.logTrip(workplace: esmark, on: .now)
-    }
-    #endif
 }
 
 #if DEBUG
