@@ -9,7 +9,7 @@ import SwiftUI
 struct SettingsView: View {
     /// The screens Settings can open.
     enum Destination {
-        case home
+        case home, workplaces
     }
 
     var body: some View {
@@ -17,6 +17,7 @@ struct SettingsView: View {
             List {
                 Section {
                     NavigationLink("Home address", value: Destination.home)
+                    NavigationLink("Workplaces", value: Destination.workplaces)
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.appVersion)
@@ -31,6 +32,7 @@ struct SettingsView: View {
             .navigationDestination(for: Destination.self) { destination in
                 switch destination {
                 case .home: HomeAddressView()
+                case .workplaces: WorkplaceListView()
                 }
             }
         }
