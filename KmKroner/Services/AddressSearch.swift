@@ -58,6 +58,10 @@ final class AddressSearch: NSObject {
     @ObservationIgnored private var submitted = ""
     /// The latest suggestions, for going back from a picked address.
     @ObservationIgnored private var lastSuggestions: [AddressSuggestion] = []
+    /// The text `lastSuggestions` belongs to.
+    @ObservationIgnored private var answered = ""
+    /// The newest lookup, so a slower, older one can't replace it.
+    @ObservationIgnored private var latestPick = UUID()
     private let debounce: Duration
 
     init(debounce: Duration = .milliseconds(250)) {
@@ -72,28 +76,31 @@ final class AddressSearch: NSObject {
     func pick(_ suggestion: AddressSuggestion) async {
         pending?.cancel()
         completer.cancel()
+        // A search we just stopped never got its answer, so allow asking again.
+        if submitted != answered { forgetSubmitted() }
+        let id = UUID()
+        latestPick = id
         phase = .resolving
         let result: Phase
         do {
             result = .picked(try await resolve(suggestion))
         } catch {
-            result = .failed
+            result = Self.phase(for: error)
         }
         // Typing during the lookup starts a new search; don't overwrite it.
-        guard case .resolving = phase else { return }
+        guard id == latestPick, case .resolving = phase else { return }
         phase = result
     }
 
-    /// Goes back from a picked address to the suggestions.
+    /// Goes back from a picked address to the suggestions, or searches if the text has changed since.
     func searchAgain() {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines) == answered else { return retry() }
         phase = Self.phase(for: lastSuggestions)
     }
 
     /// Repeats the search after a failure.
     func retry() {
-        // Cleared first, since MapKit may ignore the text it already has.
-        completer.queryFragment = ""
-        submitted = ""
+        forgetSubmitted()
         phase = .idle
         submit(query.trimmingCharacters(in: .whitespacesAndNewlines))
     }
@@ -125,7 +132,7 @@ final class AddressSearch: NSObject {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             completer.cancel()
-            submitted = ""
+            forgetSubmitted()
             phase = .idle
             return
         }
@@ -134,6 +141,12 @@ final class AddressSearch: NSObject {
             guard !Task.isCancelled else { return }
             self?.submit(text)
         }
+    }
+
+    /// Lets the same text be searched again. MapKit may ignore text it already has.
+    private func forgetSubmitted() {
+        completer.queryFragment = ""
+        submitted = ""
     }
 
     private func submit(_ text: String) {
@@ -152,6 +165,7 @@ final class AddressSearch: NSObject {
         case .searching, .results, .noMatch, .failed: break
         }
         lastSuggestions = suggestions
+        answered = submitted
         phase = newPhase
     }
 }
