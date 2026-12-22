@@ -9,8 +9,10 @@ import SwiftUI
 /// Lists the workplaces the user drives to, and the ones they have archived.
 struct WorkplaceListView: View {
     @Query(sort: \Workplace.name) private var workplaces: [Workplace]
-    #if DEBUG
     @Environment(WorkplaceStore.self) private var store
+    @State private var isShowingError = false
+    @State private var errorMessage = ""
+    #if DEBUG
     @Environment(TripStore.self) private var trips
     #endif
 
@@ -40,6 +42,11 @@ struct WorkplaceListView: View {
             }
         }
         .navigationTitle("Workplaces")
+        .alert("Couldn’t save the change", isPresented: $isShowingError) {
+            Button("OK") {}
+        } message: {
+            Text(errorMessage)
+        }
         #if DEBUG
         .toolbar { Button("Add samples") { addSamples() } }
         #endif
@@ -52,6 +59,30 @@ struct WorkplaceListView: View {
             Spacer()
             Text("\(workplace.roundTripKm, format: .number) km")
                 .foregroundStyle(.secondary)
+        }
+        // No full swipe, so a quick swipe can't archive or delete by accident.
+        .swipeActions(allowsFullSwipe: false) {
+            if workplace.isArchived {
+                Button("Bring back") { save { try store.unarchive(workplace) } }
+                    .tint(.blue)
+            } else {
+                Button("Archive") { save { try store.archive(workplace) } }
+                    .tint(.orange)
+            }
+            // With trips it can only be archived, so the history for SKAT stays.
+            if workplace.trips?.isEmpty ?? true {
+                Button("Delete", role: .destructive) { save { try store.delete(workplace) } }
+            }
+        }
+    }
+
+    /// Runs a change, and shows an alert if it fails.
+    private func save(_ change: () throws -> Void) {
+        do {
+            try change()
+        } catch {
+            errorMessage = error.localizedDescription
+            isShowingError = true
         }
     }
 
