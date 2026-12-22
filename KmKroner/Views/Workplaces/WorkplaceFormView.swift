@@ -8,6 +8,7 @@ import SwiftUI
 /// The form for adding or editing a workplace. Show it in a sheet.
 struct WorkplaceFormView: View {
     @State var model: WorkplaceFormViewModel
+    @State private var isPickingAddress = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -20,6 +21,11 @@ struct WorkplaceFormView: View {
                     }
                     TextField("Employer (optional)", text: $model.employer)
                 }
+                Section("Address") {
+                    Button(model.addressText.isEmpty ? "Find address" : model.addressText) {
+                        isPickingAddress = true
+                    }
+                }
                 Section {
                     HStack {
                         Text("Round trip")
@@ -27,6 +33,14 @@ struct WorkplaceFormView: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                         Text("km")
+                    }
+                    Picker("Km from", selection: $model.distanceSource) {
+                        // Only the app can measure a route, so the user can't choose it here.
+                        if model.distanceSource == .route {
+                            Text("Measured route").tag(DistanceSource.route)
+                        }
+                        Text("My own number").tag(DistanceSource.manual)
+                        Text("SKAT’s calculator").tag(DistanceSource.skat)
                     }
                 } footer: {
                     Text("From home to work and back again.")
@@ -51,6 +65,10 @@ struct WorkplaceFormView: View {
                     }
                     .disabled(!model.canSave)
                 }
+            }
+            .sheet(isPresented: $isPickingAddress) {
+                // Entering km by hand needs no extra work: the km field is already on this form.
+                AddressSearchView(onPick: { address in model.newAddress = address }, onEnterManually: {})
             }
         }
     }

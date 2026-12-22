@@ -13,7 +13,18 @@ final class WorkplaceFormViewModel {
     var name = ""
     var employer = ""
     /// Home → work → home. `nil` while the field is empty.
-    var roundTripKm: Double?
+    var roundTripKm: Double? {
+        didSet {
+            // A number the user typed is no longer the one measured from the route.
+            if roundTripKm != oldValue && distanceSource == .route {
+                distanceSource = .manual
+            }
+        }
+    }
+    /// Where the km came from.
+    var distanceSource = DistanceSource.manual
+    /// The address the user just picked, or `nil` if they haven't picked a new one.
+    var newAddress: PickedAddress?
     var color = WorkplaceColor.blue
     /// Why saving failed, in words the form can show.
     private(set) var errorMessage: String?
@@ -29,11 +40,18 @@ final class WorkplaceFormViewModel {
             name = workplace.name
             employer = workplace.employer ?? ""
             roundTripKm = workplace.roundTripKm
+            // After the km, because setting the km can change the source.
+            distanceSource = workplace.distanceSource
             color = WorkplaceColor(rawValue: workplace.colorTag) ?? .blue
         }
     }
 
     var isNew: Bool { workplace == nil }
+
+    /// The address to show: the new one if picked, otherwise the saved one. Empty when there is none.
+    var addressText: String {
+        newAddress?.formattedAddress ?? workplace?.formattedAddress ?? ""
+    }
 
     /// Needs a name, and km above 0 so no trip is logged as 0 km by mistake.
     var canSave: Bool {
@@ -52,8 +70,17 @@ final class WorkplaceFormViewModel {
         let target = workplace ?? Workplace(name: trimmedName, roundTripKm: roundTripKm)
         target.name = trimmedName
         target.employer = trimmedEmployer.isEmpty ? nil : trimmedEmployer
+        if let newAddress {
+            target.formattedAddress = newAddress.formattedAddress
+            target.latitude = newAddress.latitude
+            target.longitude = newAddress.longitude
+        }
+        if target.roundTripKm != roundTripKm {
+            target.distanceUpdatedAt = .now
+        }
         // Logged trips keep their own km; this only counts for new ones.
         target.roundTripKm = roundTripKm
+        target.distanceSource = distanceSource
         target.colorTag = color.rawValue
 
         do {
