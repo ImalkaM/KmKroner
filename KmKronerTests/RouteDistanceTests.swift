@@ -4,6 +4,7 @@
 //
 
 import CoreLocation
+import Foundation
 import Testing
 @testable import KmKroner
 
@@ -37,5 +38,20 @@ struct RouteDistanceTests {
 
         #expect(try await service.roundTripKm(home: home, work: work) == km)
         #expect(provider.requestCount == 2)
+    }
+
+    /// Half a round trip is a wrong answer, so either failure fails the whole thing.
+    @Test(arguments: [true, false])
+    func failureOnEitherWayGivesOneClearError(failsOnWayThere: Bool) async {
+        let provider = MockRouteProvider { start, _ in
+            let isWayThere = start.latitude == home.latitude
+            if isWayThere == failsOnWayThere { throw URLError(.notConnectedToInternet) }
+            return 23_400
+        }
+        let service = RouteDistanceService(provider: provider)
+
+        await #expect(throws: RouteDistanceService.RouteError.couldNotCalculate) {
+            try await service.roundTripKm(home: home, work: work)
+        }
     }
 }
