@@ -65,6 +65,8 @@ struct HomeAddressView: View {
     }
 }
 
+#if DEBUG
 #Preview("Homes", traits: .sampleData) {
     NavigationStack { HomeAddressView() }
 }
+#endif
