@@ -11,8 +11,7 @@ struct WorkplaceListView: View {
     @Query(sort: \Workplace.name, animation: .default) private var workplaces: [Workplace]
     @Environment(WorkplaceStore.self) private var store
     @Environment(HomeStore.self) private var homes
-    @State private var isShowingError = false
-    @State private var errorMessage = ""
+    @State private var errorMessage: String?
     @State private var isAdding = false
     @State private var editing: Workplace?
 
@@ -42,11 +41,7 @@ struct WorkplaceListView: View {
             }
         }
         .navigationTitle("Workplaces")
-        .alert("Couldn’t save the change", isPresented: $isShowingError) {
-            Button("OK") {}
-        } message: {
-            Text(errorMessage)
-        }
+        .saveErrorAlert($errorMessage)
         .toolbar {
             Button("Add workplace", systemImage: "plus") { isAdding = true }
         }
@@ -93,7 +88,6 @@ struct WorkplaceListView: View {
             try change()
         } catch {
             errorMessage = error.localizedDescription
-            isShowingError = true
         }
     }
 }

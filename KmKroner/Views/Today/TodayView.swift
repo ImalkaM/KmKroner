@@ -17,8 +17,7 @@ struct TodayView: View {
     @State private var isAdding = false
     /// The trip the Undo message is about.
     @State private var justLogged: Trip?
-    @State private var isShowingError = false
-    @State private var errorMessage = ""
+    @State private var errorMessage: String?
 
     private var active: [Workplace] { workplaces.filter { !$0.isArchived } }
 
@@ -85,11 +84,7 @@ struct TodayView: View {
                 WorkplaceFormView(model: WorkplaceFormViewModel(store: store, homes: homes))
             }
             .navigationTitle("Today")
-            .alert("Couldn’t save the change", isPresented: $isShowingError) {
-                Button("OK") {}
-            } message: {
-                Text(errorMessage)
-            }
+            .saveErrorAlert($errorMessage)
         }
     }
 
@@ -122,7 +117,6 @@ struct TodayView: View {
             try change()
         } catch {
             errorMessage = error.localizedDescription
-            isShowingError = true
         }
     }
 }

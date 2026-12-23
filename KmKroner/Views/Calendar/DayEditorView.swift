@@ -12,8 +12,7 @@ struct DayEditorView: View {
     @Query private var trips: [Trip]
     @Environment(TripStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var isShowingError = false
-    @State private var errorMessage = ""
+    @State private var errorMessage: String?
 
     init(day: Date) {
         self.day = day
@@ -48,11 +47,7 @@ struct DayEditorView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .alert("Couldn’t save the change", isPresented: $isShowingError) {
-                Button("OK") {}
-            } message: {
-                Text(errorMessage)
-            }
+            .saveErrorAlert($errorMessage)
         }
         .presentationDetents([.medium, .large])
     }
@@ -74,7 +69,6 @@ struct DayEditorView: View {
             try change()
         } catch {
             errorMessage = error.localizedDescription
-            isShowingError = true
         }
     }
 }
