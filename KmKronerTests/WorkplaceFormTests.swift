@@ -28,6 +28,30 @@ struct WorkplaceFormTests {
         #expect(esmark.trips?.map(\.roundTripKm) == [40])
     }
 
+    @Test func onlyTripsSinceTheMoveChange() throws {
+        let container = try ModelSchema.inMemoryContainer()
+        let stores = AppStores(container: container)
+        let october = DayCalendar.copenhagen.date(fromDayKey: "2026-10-31")!
+        let november = DayCalendar.copenhagen.date(fromDayKey: "2026-11-01")!
+        let esmark = Workplace(name: "Esmark", roundTripKm: 40)
+        try stores.workplaces.add(esmark)
+        try stores.trips.logTrip(workplace: esmark, on: october)
+        try stores.trips.logTrip(workplace: esmark, on: november)
+        let home = HomeAddress(label: "Home", formattedAddress: "", latitude: 0, longitude: 0, validFrom: november)
+        try stores.homes.moveHome(to: home, from: november)
+
+        let form = WorkplaceFormViewModel(store: stores.workplaces, homes: stores.homes, workplace: esmark)
+        #expect(!form.canChangeEarlierTrips)
+        form.roundTripKm = 50
+        #expect(form.canChangeEarlierTrips)
+        #expect(form.earlierTripCount == 1)
+
+        form.changesEarlierTrips = true
+        #expect(form.save())
+        #expect(try stores.trips.trips(on: "2026-10-31").map(\.roundTripKm) == [40])
+        #expect(try stores.trips.trips(on: "2026-11-01").map(\.roundTripKm) == [50])
+    }
+
     @Test func aFailedMeasurementLeavesNoKmFromTheOldAddress() async throws {
         let container = try ModelSchema.inMemoryContainer()
         let stores = AppStores(container: container)

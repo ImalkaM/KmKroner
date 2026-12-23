@@ -27,6 +27,8 @@ final class WorkplaceFormViewModel {
     /// New trips start with this answer.
     var employerPays = false
     var color = WorkplaceColor.blue
+    var changesEarlierTrips = false
+    var changeTripsFrom = Date.now
     private(set) var errorMessage: String?
     private(set) var isMeasuring = false
     private(set) var measuringError: String?
@@ -56,6 +58,10 @@ final class WorkplaceFormViewModel {
             bridge = workplace.bridge
             employerPays = workplace.defaultReimbursed
             color = WorkplaceColor(rawValue: workplace.colorTag) ?? .blue
+            // Trips from before a move started at another address, so this km doesn't fit them.
+            let firstTrip = trips.map(\.date).min() ?? .now
+            let movedIn = (try? homes.current())?.validFrom ?? firstTrip
+            changeTripsFrom = max(firstTrip, movedIn)
         }
     }
 
@@ -72,6 +78,17 @@ final class WorkplaceFormViewModel {
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var trips: [Trip] { workplace?.trips ?? [] }
+
+    var canChangeEarlierTrips: Bool {
+        !trips.isEmpty && roundTripKm != workplace?.roundTripKm
+    }
+
+    var earlierTripCount: Int {
+        let start = DayCalendar.copenhagen.startOfDay(changeTripsFrom)
+        return trips.filter { $0.date >= start }.count
     }
 
     var hasHome: Bool { (try? homes.current()) != nil }
@@ -116,6 +133,9 @@ final class WorkplaceFormViewModel {
         guard canSave, let roundTripKm else { return false }
         let trimmedEmployer = employer.trimmingCharacters(in: .whitespacesAndNewlines)
 
+        // Checked before the new km is set, or it would look unchanged.
+        let updatesTrips = canChangeEarlierTrips && changesEarlierTrips
+
         let target = workplace ?? Workplace(name: trimmedName, roundTripKm: roundTripKm)
         target.name = trimmedName
         target.employer = trimmedEmployer.isEmpty ? nil : trimmedEmployer
@@ -127,7 +147,6 @@ final class WorkplaceFormViewModel {
         if target.roundTripKm != roundTripKm {
             target.distanceUpdatedAt = .now
         }
-        // Only for new trips; logged ones keep their km.
         target.roundTripKm = roundTripKm
         target.distanceSource = distanceSource
         target.bridge = bridge
@@ -137,6 +156,8 @@ final class WorkplaceFormViewModel {
         do {
             if isNew {
                 try store.add(target)
+            } else if updatesTrips {
+                try store.applyKm(roundTripKm, to: target, from: changeTripsFrom)
             } else {
                 try store.save()
             }
