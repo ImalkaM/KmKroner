@@ -74,6 +74,10 @@ final class WorkplaceFormViewModel {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    var hasHome: Bool { (try? homes.current()) != nil }
+
+    var canMeasure: Bool { coordinate != nil && hasHome }
+
     private var coordinate: CLLocationCoordinate2D? {
         if let newAddress {
             return CLLocationCoordinate2D(latitude: newAddress.latitude, longitude: newAddress.longitude)

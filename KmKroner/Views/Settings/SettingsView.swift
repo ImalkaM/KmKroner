@@ -22,11 +22,6 @@ struct SettingsView: View {
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.appVersion)
                 }
-                #if DEBUG
-                Section("Debug") {
-                    NavigationLink("Try a route") { RouteTryoutView() }
-                }
-                #endif
             }
             .navigationTitle("Settings")
             .navigationDestination(for: Destination.self) { destination in

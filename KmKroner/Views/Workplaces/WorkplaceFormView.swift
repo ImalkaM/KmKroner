@@ -34,6 +34,20 @@ struct WorkplaceFormView: View {
                             .multilineTextAlignment(.trailing)
                         Text("km")
                     }
+                    Button {
+                        Task { await model.measureRoute() }
+                    } label: {
+                        HStack {
+                            Text("Measure route")
+                            Spacer()
+                            if model.isMeasuring { ProgressView() }
+                        }
+                    }
+                    .disabled(!model.canMeasure)
+                    if let measuringError = model.measuringError {
+                        Text(measuringError)
+                            .foregroundStyle(.red)
+                    }
                     Picker("Km from", selection: $model.distanceSource) {
                         // Only the app can measure a route.
                         if model.distanceSource == .route {
@@ -49,7 +63,11 @@ struct WorkplaceFormView: View {
                         }
                     }
                 } footer: {
-                    Text("From home to work and back again.")
+                    if model.hasHome {
+                        Text("From home to work and back again.")
+                    } else {
+                        Text("Set your home address in Settings to measure the route.")
+                    }
                 }
                 Section {
                     Toggle("Employer pays for the driving", isOn: $model.employerPays)
@@ -64,6 +82,8 @@ struct WorkplaceFormView: View {
                         .foregroundStyle(.red)
                 }
             }
+            // So the km always fits the address shown.
+            .disabled(model.isMeasuring)
             .navigationTitle(model.isNew ? "Add workplace" : "Edit workplace")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
