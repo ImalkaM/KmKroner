@@ -6,7 +6,7 @@
 import SwiftData
 import SwiftUI
 
-/// Loads one month's trips and shows them in the grid.
+/// Loads one month's trips and shows them as dots and as a list.
 struct MonthTrips: View {
     let month: Date
     let today: Date
@@ -25,6 +25,10 @@ struct MonthTrips: View {
     }
 
     var body: some View {
-        MonthGrid(month: month, today: today, tripsByDay: Dictionary(grouping: trips, by: \.dayKey))
+        let tripsByDay = Dictionary(grouping: trips, by: \.dayKey)
+        VStack(alignment: .leading, spacing: 24) {
+            MonthGrid(month: month, today: today, tripsByDay: tripsByDay)
+            MonthDayList(tripsByDay: tripsByDay)
+        }
     }
 }

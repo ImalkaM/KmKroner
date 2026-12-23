@@ -66,12 +66,7 @@ struct LogButton: View {
     @ViewBuilder
     private var details: some View {
         // A logged trip keeps its own km.
-        let km = trip?.roundTripKm ?? workplace.roundTripKm
-        if let trip, trip.tripCount > 1 {
-            Text("\(trip.tripCount) × \(km, format: .number) km")
-        } else {
-            Text("\(km, format: .number) km")
-        }
+        DistanceText(km: trip?.roundTripKm ?? workplace.roundTripKm, tripCount: trip?.tripCount ?? 1)
         if let trip, trip.reimbursed {
             Text("Employer pays")
         }
