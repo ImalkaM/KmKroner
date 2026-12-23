@@ -45,7 +45,9 @@ struct CalendarView: View {
                 }
             }
             .sheet(isPresented: $isBackfilling) {
-                BackfillView(model: BackfillViewModel(store: store, homes: homes))
+                BackfillView(model: BackfillViewModel(store: store, homes: homes)) { backfill in
+                    model.showMonth(of: backfill.startDate)
+                }
             }
             .sheet(item: $openDay) { openDay in
                 DayEditorView(day: openDay.date)

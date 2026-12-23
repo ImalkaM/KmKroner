@@ -31,6 +31,10 @@ final class CalendarViewModel {
         month = today
     }
 
+    func showMonth(of day: Date) {
+        month = day
+    }
+
     /// Moves on to a new day, and to the new month if the old one was showing.
     func refreshToday() {
         let wasCurrentMonth = isCurrentMonth

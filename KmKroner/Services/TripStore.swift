@@ -119,7 +119,13 @@ final class TripStore {
         for day in newDays {
             context.insert(Trip(day: day, workplace: workplace, createdVia: .backfill, backfillBatchID: batchID))
         }
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            // Otherwise a second try would count the unsaved trips as logged.
+            context.rollback()
+            throw error
+        }
         return BulkResult(inserted: newDays.count, skipped: skipped)
     }
 

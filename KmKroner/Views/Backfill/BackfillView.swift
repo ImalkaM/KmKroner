@@ -9,6 +9,7 @@ import SwiftUI
 /// Chooses many past days for one workplace. Show it in a sheet.
 struct BackfillView: View {
     @State var model: BackfillViewModel
+    let onAdd: (Backfill) -> Void
     @Query(sort: \Workplace.name) private var workplaces: [Workplace]
     @Environment(\.dismiss) private var dismiss
 
@@ -64,7 +65,17 @@ struct BackfillView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        if let backfill = model.add() {
+                            onAdd(backfill)
+                            dismiss()
+                        }
+                    }
+                    .disabled(!model.canAdd)
+                }
             }
+            .saveErrorAlert($model.errorMessage)
             .onAppear {
                 // With only one workplace there's nothing to choose.
                 if model.workplace == nil && active.count == 1 {
