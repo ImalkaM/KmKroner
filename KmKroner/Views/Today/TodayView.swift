@@ -19,7 +19,11 @@ struct TodayView: View {
     @State private var justLogged: Trip?
     @State private var errorMessage: String?
 
-    private var active: [Workplace] { workplaces.filter { !$0.isArchived } }
+    private var active: [Workplace] {
+        let active = workplaces.filter { !$0.isArchived }
+        guard let day = DayCalendar.copenhagen.date(fromDayKey: today) else { return active }
+        return WorkplaceOrder.mostUsedFirst(active, today: day)
+    }
 
     var body: some View {
         NavigationStack {

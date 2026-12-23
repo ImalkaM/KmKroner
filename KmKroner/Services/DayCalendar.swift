@@ -131,7 +131,12 @@ nonisolated struct DayCalendar: Sendable {
 
     /// Local midnight at the start of the day before `date`.
     func dayBefore(_ date: Date) -> Date {
-        calendar.date(byAdding: .day, value: -1, to: startOfDay(date))!
+        day(-1, from: date)
+    }
+
+    /// Local midnight at the start of the day `count` days after `date`; negative goes back.
+    func day(_ count: Int, from date: Date) -> Date {
+        calendar.date(byAdding: .day, value: count, to: startOfDay(date))!
     }
 
     /// The day as text for the screen, e.g. "9 Nov 2026", in the phone's language.
