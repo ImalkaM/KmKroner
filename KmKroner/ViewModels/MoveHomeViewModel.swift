@@ -21,8 +21,8 @@ final class MoveHomeViewModel {
     init(store: HomeStore, isFirstHome: Bool) {
         self.store = store
         if isFirstHome {
-            // From 1 January, so trips from earlier this year have a home too.
-            let year = DayCalendar.copenhagen.incomeYear(of: .now)
+            // From last year, which is the year people report to SKAT in spring.
+            let year = DayCalendar.copenhagen.incomeYear(of: .now) - 1
             moveDate = DayCalendar.copenhagen.date(fromDayKey: "\(year)-01-01")!
         } else {
             moveDate = .now

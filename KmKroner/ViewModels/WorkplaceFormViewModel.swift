@@ -82,6 +82,9 @@ final class WorkplaceFormViewModel {
 
     private var trips: [Trip] { workplace?.trips ?? [] }
 
+    /// Logged days show the workplace's address, so they get a new one too.
+    var changesAddressOfTrips: Bool { newAddress != nil && !trips.isEmpty }
+
     var canChangeEarlierTrips: Bool {
         !trips.isEmpty && roundTripKm != workplace?.roundTripKm
     }

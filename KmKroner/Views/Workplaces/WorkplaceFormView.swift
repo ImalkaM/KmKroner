@@ -21,9 +21,15 @@ struct WorkplaceFormView: View {
                     }
                     TextField("Employer (optional)", text: $model.employer)
                 }
-                Section("Address") {
+                Section {
                     Button(model.addressText.isEmpty ? "Find address" : model.addressText) {
                         isPickingAddress = true
+                    }
+                } header: {
+                    Text("Address")
+                } footer: {
+                    if model.changesAddressOfTrips {
+                        Text("Days you’ve already logged get this address too. If the workplace has moved, tap Cancel and add it as a new workplace instead.")
                     }
                 }
                 Section {
