@@ -10,6 +10,8 @@ struct MonthGrid: View {
     /// Any day in the month to show.
     let month: Date
     let today: Date
+    /// By day key, e.g. "2026-11-09".
+    let tripsByDay: [String: [Trip]]
 
     private let calendar = DayCalendar.copenhagen
 
@@ -35,6 +37,8 @@ struct MonthGrid: View {
                     Text("\(week.number)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        // Level with the day numbers, which have dots below.
+                        .padding(.bottom, 10)
                         .accessibilityLabel("Week \(week.number)")
                     // By position, since empty days are all nil.
                     ForEach(0..<7, id: \.self) { index in
@@ -53,18 +57,46 @@ struct MonthGrid: View {
     private func dayCell(_ day: Date?) -> some View {
         if let day {
             let isToday = calendar.dayKey(day) == calendar.dayKey(today)
-            Text("\(calendar.dayNumber(day))")
-                .fontWeight(isToday ? .bold : .regular)
-                .foregroundStyle(calendar.isFuture(day, now: today) ? .tertiary : .primary)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .overlay {
-                    if isToday { Circle().stroke(.tint, lineWidth: 2) }
-                }
-                .accessibilityLabel(calendar.dayText(day))
+            let trips = tripsByDay[calendar.dayKey(day)] ?? []
+            VStack(spacing: 2) {
+                Text("\(calendar.dayNumber(day))")
+                    .fontWeight(isToday ? .bold : .regular)
+                    .foregroundStyle(calendar.isFuture(day, now: today) ? .tertiary : .primary)
+                dots(for: trips)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .overlay {
+                if isToday { Circle().stroke(.tint, lineWidth: 2) }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(label(for: day, trips: trips))
         } else {
             Color.clear
                 .frame(height: 44)
         }
+    }
+
+    /// One dot per workplace, at most three, then "+".
+    private func dots(for trips: [Trip]) -> some View {
+        HStack(spacing: 2) {
+            ForEach(trips.prefix(3)) { trip in
+                Circle()
+                    .fill(WorkplaceColor(tag: trip.workplace?.colorTag).color)
+                    .frame(width: 6, height: 6)
+            }
+            if trips.count > 3 {
+                Text("+")
+                    .font(.system(size: 10, weight: .bold))
+            }
+        }
+        // The same height with or without dots, so the numbers line up.
+        .frame(height: 8)
+    }
+
+    /// For VoiceOver: "9 Nov 2026, Esmark, Wolt".
+    private func label(for day: Date, trips: [Trip]) -> String {
+        let names = trips.compactMap { $0.workplace?.name }
+        return ([calendar.dayText(day)] + names).joined(separator: ", ")
     }
 }
 
@@ -72,7 +104,8 @@ struct MonthGrid: View {
     let calendar = DayCalendar.copenhagen
     MonthGrid(
         month: calendar.date(fromDayKey: "2026-11-01")!,
-        today: calendar.date(fromDayKey: "2026-11-09")!
+        today: calendar.date(fromDayKey: "2026-11-09")!,
+        tripsByDay: [:]
     )
     .padding()
 }

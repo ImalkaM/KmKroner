@@ -97,7 +97,7 @@ nonisolated struct DayCalendar: Sendable {
 
     /// The weeks of the month `date` falls in, Monday first.
     func weeks(inMonthOf date: Date) -> [CalendarWeek] {
-        let month = calendar.dateInterval(of: .month, for: date)!
+        let month = monthInterval(of: date)
         var monday = calendar.dateInterval(of: .weekOfYear, for: month.start)!.start
         var weeks: [CalendarWeek] = []
         while monday < month.end {
@@ -114,9 +114,14 @@ nonisolated struct DayCalendar: Sendable {
         return weeks
     }
 
+    /// From the first day of `date`'s month up to, not including, the next month.
+    func monthInterval(of date: Date) -> DateInterval {
+        calendar.dateInterval(of: .month, for: date)!
+    }
+
     /// The first day of the month `count` months after `date`'s; negative goes back.
     func month(_ count: Int, from date: Date) -> Date {
-        let start = calendar.dateInterval(of: .month, for: date)!.start
+        let start = monthInterval(of: date).start
         return calendar.date(byAdding: .month, value: count, to: start)!
     }
 

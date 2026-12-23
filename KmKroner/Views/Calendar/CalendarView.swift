@@ -15,7 +15,7 @@ struct CalendarView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
-                    MonthGrid(month: model.month, today: model.today)
+                    MonthTrips(month: model.month, today: model.today)
                 }
                 .padding()
                 // Makes the gaps between the days swipeable too.
@@ -74,6 +74,8 @@ struct CalendarView: View {
     }
 }
 
-#Preview {
+#if DEBUG
+#Preview(traits: .sampleData) {
     CalendarView()
 }
+#endif

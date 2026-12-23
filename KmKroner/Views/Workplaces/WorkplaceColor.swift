@@ -9,6 +9,11 @@ import SwiftUI
 enum WorkplaceColor: String, CaseIterable {
     case blue, teal, green, orange, red, indigo, purple, brown
 
+    /// An unknown name falls back to blue instead of failing.
+    init(tag: String?) {
+        self = WorkplaceColor(rawValue: tag ?? "") ?? .blue
+    }
+
     var color: Color {
         switch self {
         case .blue: .blue
