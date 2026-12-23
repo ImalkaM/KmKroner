@@ -69,6 +69,25 @@ struct WorkplaceFormView: View {
                         Text("Set your home address in Settings to measure the route.")
                     }
                 }
+                if model.canChangeEarlierTrips {
+                    Section {
+                        Toggle("Also change earlier trips", isOn: $model.changesEarlierTrips)
+                        if model.changesEarlierTrips {
+                            DatePicker(
+                                "From",
+                                selection: $model.changeTripsFrom,
+                                in: ...Date.now,
+                                displayedComponents: .date
+                            )
+                            // Danish days, even when the phone is set to another time zone.
+                            .environment(\.timeZone, DayCalendar.copenhagen.calendar.timeZone)
+                            .environment(\.calendar, DayCalendar.copenhagen.calendar)
+                            LabeledContent("Trips that will change", value: model.earlierTripCount, format: .number)
+                        }
+                    } footer: {
+                        Text("When this is off, only new trips get the new km.")
+                    }
+                }
                 Section {
                     Toggle("Employer pays for the driving", isOn: $model.employerPays)
                 } footer: {
