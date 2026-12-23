@@ -37,7 +37,9 @@ struct RootTabView: View {
     }
 }
 
-#Preview {
+#if DEBUG
+#Preview(traits: .sampleData) {
     RootTabView()
         .environment(AppModel())
 }
+#endif
