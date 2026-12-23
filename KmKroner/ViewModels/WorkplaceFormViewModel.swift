@@ -57,7 +57,7 @@ final class WorkplaceFormViewModel {
             distanceSource = workplace.distanceSource
             bridge = workplace.bridge
             employerPays = workplace.defaultReimbursed
-            color = WorkplaceColor(rawValue: workplace.colorTag) ?? .blue
+            color = WorkplaceColor(tag: workplace.colorTag)
             // Trips from before a move started at another address, so this km doesn't fit them.
             let firstTrip = trips.map(\.date).min() ?? .now
             let movedIn = (try? homes.current())?.validFrom ?? firstTrip

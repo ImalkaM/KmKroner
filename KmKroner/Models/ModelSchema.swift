@@ -19,8 +19,6 @@ enum ModelSchema {
         case file(URL)
     }
 
-    static var models: [any PersistentModel.Type] { SchemaV1.models }
-
     /// Opens (or creates) a store, migrating it to the current schema if an
     /// older app version saved it.
     static func makeContainer(_ storage: Storage = .onDisk) throws -> ModelContainer {

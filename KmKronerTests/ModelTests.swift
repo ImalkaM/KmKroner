@@ -117,7 +117,6 @@ struct ModelTests {
 
         let trip = Trip(day: .now, workplace: esmark, createdVia: .backfill)
         #expect(trip.createdViaRaw == "backfill")
-        #expect(trip.createdVia == .backfill)
     }
 
     @Test func unknownRawValueFallsBackInsteadOfCrashing() {

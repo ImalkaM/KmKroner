@@ -8,7 +8,7 @@ import Foundation
 import SwiftData
 
 /// Where a workplace's round-trip distance came from.
-enum DistanceSource: String, CaseIterable {
+enum DistanceSource: String {
     case route, manual, skat
 }
 
@@ -96,11 +96,7 @@ extension SchemaV1 {
 
         /// `latitude` and `longitude` as one value, for MapKit.
         var coordinate: CLLocationCoordinate2D {
-            get { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
-            set {
-                latitude = newValue.latitude
-                longitude = newValue.longitude
-            }
+            CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         }
 
         var isArchived: Bool { archivedAt != nil }

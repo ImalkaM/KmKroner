@@ -7,7 +7,7 @@ import Foundation
 import SwiftData
 
 /// Which part of the app logged a trip.
-enum CreatedVia: String, CaseIterable {
+enum CreatedVia: String {
     case today, calendar, backfill, notification
 }
 
@@ -38,7 +38,7 @@ extension SchemaV1 {
         /// Toll-bridge crossings that day, reported to SKAT per crossing.
         var bridgePassages: Int = 0
         var note: String?
-        /// Raw storage for `createdVia`.
+        /// A `CreatedVia` as text.
         var createdViaRaw: String = CreatedVia.today.rawValue
         /// Shared by all trips from one backfill, so it can be undone as a group.
         var backfillBatchID: UUID?
@@ -76,16 +76,9 @@ extension SchemaV1 {
             dayKey = calendar.dayKey(day)
         }
 
-        /// Typed access to `createdViaRaw`; unknown values fall back to `.today`.
-        var createdVia: CreatedVia {
-            get { CreatedVia(rawValue: createdViaRaw) ?? .today }
-            set { createdViaRaw = newValue.rawValue }
-        }
-
         /// The toll bridge crossed on this trip, if any.
         var bridge: Bridge? {
-            get { bridgeRaw.flatMap(Bridge.init(rawValue:)) }
-            set { bridgeRaw = newValue?.rawValue }
+            bridgeRaw.flatMap(Bridge.init(rawValue:))
         }
 
         /// Total km driven that day: snapshot km × trip count.

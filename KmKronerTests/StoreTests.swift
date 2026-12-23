@@ -171,21 +171,6 @@ struct StoreTests {
         #expect(trip.bridgePassages == crossings)
     }
 
-    @Test func tripsInIntervalExcludeTheEndDay() throws {
-        let esmark = try makeWorkplace()
-        for day in ["2026-10-31", "2026-11-01", "2026-11-30", "2026-12-01"] {
-            try stores.trips.logTrip(workplace: esmark, on: DayCalendar.copenhagen.date(fromDayKey: day)!)
-        }
-        let november = DateInterval(
-            start: DayCalendar.copenhagen.date(fromDayKey: "2026-11-01")!,
-            end: DayCalendar.copenhagen.date(fromDayKey: "2026-12-01")!
-        )
-
-        let keys = try stores.trips.trips(in: november).map(\.dayKey)
-
-        #expect(keys == ["2026-11-01", "2026-11-30"])
-    }
-
     @Test func bulkInsertOf250DatesSavesOnceAndSkipsLoggedDays() throws {
         let esmark = try makeWorkplace()
         let calendar = DayCalendar.copenhagen

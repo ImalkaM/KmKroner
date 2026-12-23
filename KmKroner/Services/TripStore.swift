@@ -70,16 +70,6 @@ final class TripStore {
 
     // MARK: Reading
 
-    /// Trips from the start of `interval` up to, not including, its end, oldest first.
-    func trips(in interval: DateInterval) throws -> [Trip] {
-        let start = interval.start, end = interval.end
-        let descriptor = FetchDescriptor<Trip>(
-            predicate: #Predicate { $0.date >= start && $0.date < end },
-            sortBy: [SortDescriptor(\.date)]
-        )
-        return try context.fetch(descriptor)
-    }
-
     /// All trips on the day `dayKey` ("2026-11-09").
     func trips(on dayKey: String) throws -> [Trip] {
         let descriptor = FetchDescriptor<Trip>(

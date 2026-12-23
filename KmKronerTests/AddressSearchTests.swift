@@ -38,8 +38,6 @@ struct AddressSearchTests {
         let picked = PickedAddress(postalAddress: postal, coordinate: CLLocationCoordinate2D(latitude: 56.15, longitude: 10.2))
 
         #expect(picked.formattedAddress == parts.expected)
-        #expect(picked.postcode == parts.postcode)
-        #expect(picked.city == parts.city)
         #expect(picked.latitude == 56.15 && picked.longitude == 10.2)
     }
 

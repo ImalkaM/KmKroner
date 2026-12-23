@@ -11,8 +11,6 @@ import Foundation
 nonisolated struct PickedAddress: Sendable, Equatable {
     /// Danish postal format, e.g. "Søndergade 1, 8000 Aarhus C".
     var formattedAddress: String
-    var postcode: String
-    var city: String
     var latitude: Double
     var longitude: Double
 
@@ -20,8 +18,8 @@ nonisolated struct PickedAddress: Sendable, Equatable {
     /// is used when the parts are empty, e.g. for a place with no street address.
     init(postalAddress: CNPostalAddress, coordinate: CLLocationCoordinate2D, fallbackName: String = "") {
         let street = postalAddress.street.trimmingCharacters(in: .whitespacesAndNewlines)
-        postcode = postalAddress.postalCode.trimmingCharacters(in: .whitespaces)
-        city = postalAddress.city.trimmingCharacters(in: .whitespaces)
+        let postcode = postalAddress.postalCode.trimmingCharacters(in: .whitespaces)
+        let city = postalAddress.city.trimmingCharacters(in: .whitespaces)
         latitude = coordinate.latitude
         longitude = coordinate.longitude
 
