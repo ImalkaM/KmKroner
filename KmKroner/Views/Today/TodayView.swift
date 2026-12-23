@@ -10,6 +10,11 @@ import SwiftUI
 struct TodayView: View {
     @Query(sort: \Workplace.name) private var workplaces: [Workplace]
     @Environment(TripStore.self) private var trips
+    @Environment(WorkplaceStore.self) private var store
+    @Environment(HomeStore.self) private var homes
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var today = DayCalendar.copenhagen.dayKey(.now)
+    @State private var isAdding = false
     /// The trip the Undo message is about.
     @State private var justLogged: Trip?
     @State private var isShowingError = false
@@ -27,15 +32,20 @@ struct TodayView: View {
                         }
                     }
                 }
+                // Without this, an empty list has no width and squeezes the overlay.
+                .frame(maxWidth: .infinity)
                 .padding()
             }
             .overlay {
                 if active.isEmpty {
-                    ContentUnavailableView(
-                        "No workplaces yet",
-                        systemImage: "building.2",
-                        description: Text("Add the places you drive to in Settings.")
-                    )
+                    ContentUnavailableView {
+                        Label("Where do you drive to?", systemImage: "building.2")
+                    } description: {
+                        Text("Add a workplace, then log each day with one tap.")
+                    } actions: {
+                        Button("Add workplace") { isAdding = true }
+                            .buttonStyle(.borderedProminent)
+                    }
                 }
             }
             .overlay(alignment: .bottom) {
@@ -50,6 +60,16 @@ struct TodayView: View {
                 try? await Task.sleep(for: .seconds(5))
                 if !Task.isCancelled { justLogged = nil }
             }
+            // Runs again when the app is reopened, so a new day starts unlogged.
+            .task(id: scenePhase) {
+                while !Task.isCancelled {
+                    today = DayCalendar.copenhagen.dayKey(.now)
+                    try? await Task.sleep(for: .seconds(60))
+                }
+            }
+            .sheet(isPresented: $isAdding) {
+                WorkplaceFormView(model: WorkplaceFormViewModel(store: store, homes: homes))
+            }
             .navigationTitle("Today")
             .alert("Couldn’t save the change", isPresented: $isShowingError) {
                 Button("OK") {}
@@ -60,8 +80,7 @@ struct TodayView: View {
     }
 
     private func isLogged(_ workplace: Workplace) -> Bool {
-        let today = DayCalendar.copenhagen.dayKey(.now)
-        return (workplace.trips ?? []).contains { $0.dayKey == today }
+        (workplace.trips ?? []).contains { $0.dayKey == today }
     }
 
     private func log(_ workplace: Workplace) {
