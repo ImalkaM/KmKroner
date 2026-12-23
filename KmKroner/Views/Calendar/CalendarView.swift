@@ -15,6 +15,8 @@ private struct OpenDay: Identifiable {
 struct CalendarView: View {
     @State private var model = CalendarViewModel()
     @State private var openDay: OpenDay?
+    @State private var isBackfilling = false
+    @Environment(TripStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -33,8 +35,16 @@ struct CalendarView: View {
             }
             .navigationTitle("Calendar")
             .toolbar {
-                Button("Today") { model.showCurrentMonth() }
-                    .disabled(model.isCurrentMonth)
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Add past days", systemImage: "calendar.badge.plus") { isBackfilling = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Today") { model.showCurrentMonth() }
+                        .disabled(model.isCurrentMonth)
+                }
+            }
+            .sheet(isPresented: $isBackfilling) {
+                BackfillView(model: BackfillViewModel(store: store))
             }
             .sheet(item: $openDay) { openDay in
                 DayEditorView(day: openDay.date)
