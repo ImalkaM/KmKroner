@@ -90,5 +90,16 @@ extension SchemaV1 {
 
         /// Total km driven that day: snapshot km × trip count.
         var totalKm: Double { roundTripKm * Double(tripCount) }
+
+        /// The trip as a plain value, for counting days per workplace.
+        var workplaceDay: WorkplaceDay {
+            WorkplaceDay(
+                workplaceID: workplace?.id,
+                name: workplace?.name ?? "",
+                colorTag: workplace?.colorTag,
+                kmPerDay: totalKm,
+                reimbursed: reimbursed
+            )
+        }
     }
 }
