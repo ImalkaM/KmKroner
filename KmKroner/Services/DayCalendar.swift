@@ -114,6 +114,16 @@ nonisolated struct DayCalendar: Sendable {
         return weeks
     }
 
+    /// The first day of the month `count` months after `date`'s; negative goes back.
+    func month(_ count: Int, from date: Date) -> Date {
+        let start = calendar.dateInterval(of: .month, for: date)!.start
+        return calendar.date(byAdding: .month, value: count, to: start)!
+    }
+
+    func isSameMonth(_ first: Date, _ second: Date) -> Bool {
+        calendar.isDate(first, equalTo: second, toGranularity: .month)
+    }
+
     /// Local midnight at the start of the day before `date`.
     func dayBefore(_ date: Date) -> Date {
         calendar.date(byAdding: .day, value: -1, to: startOfDay(date))!
