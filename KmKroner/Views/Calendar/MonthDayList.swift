@@ -17,8 +17,6 @@ struct MonthDayList: View {
     var body: some View {
         let dayKeys = tripsByDay.keys.sorted()
         VStack(alignment: .leading, spacing: 0) {
-            Text(title(dayCount: dayKeys.count))
-                .font(.headline)
             ForEach(dayKeys, id: \.self) { dayKey in
                 dayRow(tripsByDay[dayKey] ?? [])
             }
@@ -52,14 +50,6 @@ struct MonthDayList: View {
             Spacer()
             DistanceText(km: trip.roundTripKm, tripCount: trip.tripCount)
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    private func title(dayCount: Int) -> LocalizedStringKey {
-        switch dayCount {
-        case 0: "No days driven"
-        case 1: "1 day driven"
-        default: "\(dayCount) days driven"
         }
     }
 

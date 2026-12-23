@@ -6,7 +6,7 @@
 import SwiftData
 import SwiftUI
 
-/// Loads one month's trips and shows them as dots and as a list.
+/// Loads one month's trips and shows them as dots, totals and a list.
 struct MonthTrips: View {
     let month: Date
     let today: Date
@@ -30,7 +30,24 @@ struct MonthTrips: View {
         let tripsByDay = Dictionary(grouping: trips, by: \.dayKey)
         VStack(alignment: .leading, spacing: 24) {
             MonthGrid(month: month, today: today, tripsByDay: tripsByDay, onOpenDay: onOpenDay)
-            MonthDayList(tripsByDay: tripsByDay, onOpenDay: onOpenDay)
+            VStack(alignment: .leading, spacing: 16) {
+                Text(title(dayCount: tripsByDay.count))
+                    .font(.headline)
+                if !trips.isEmpty {
+                    MonthTotals(totals: WorkplaceTotal.totals(for: trips.map(\.workplaceDay)))
+                    DisclosureGroup("Show all days") {
+                        MonthDayList(tripsByDay: tripsByDay, onOpenDay: onOpenDay)
+                    }
+                }
+            }
+        }
+    }
+
+    private func title(dayCount: Int) -> LocalizedStringKey {
+        switch dayCount {
+        case 0: "No days driven"
+        case 1: "1 day driven"
+        default: "\(dayCount) days driven"
         }
     }
 }
