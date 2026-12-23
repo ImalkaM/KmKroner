@@ -6,6 +6,13 @@
 import Foundation
 import Observation
 
+/// What one backfill added.
+struct Backfill {
+    let batchID: UUID
+    let dayCount: Int
+    let startDate: Date
+}
+
 /// The backfill form's values, and how many days they would add.
 @Observable
 final class BackfillViewModel {
@@ -13,6 +20,8 @@ final class BackfillViewModel {
     var startDate: Date
     var endDate: Date
     var weekdays = Weekday.workdays
+    /// Why adding failed, in words the form can show.
+    var errorMessage: String?
 
     private let store: TripStore
     private let homes: HomeStore
@@ -42,6 +51,21 @@ final class BackfillViewModel {
     var preview: TripStore.BulkResult? {
         guard let workplace else { return nil }
         return try? store.previewBulkInsert(workplace: workplace, dates: dates)
+    }
+
+    var canAdd: Bool { (preview?.inserted ?? 0) > 0 }
+
+    /// Logs the new days. Returns what was added, or `nil` if nothing was.
+    func add() -> Backfill? {
+        guard let workplace, canAdd else { return nil }
+        let batchID = UUID()
+        do {
+            let result = try store.bulkInsert(workplace: workplace, dates: dates, batchID: batchID)
+            return Backfill(batchID: batchID, dayCount: result.inserted, startDate: startDate)
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
     }
 
     /// The day the user moved to the current home, if they lived somewhere else
