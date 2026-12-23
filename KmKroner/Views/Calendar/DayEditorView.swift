@@ -37,12 +37,21 @@ struct DayEditorView: View {
             }
             .overlay {
                 if trips.isEmpty {
-                    ContentUnavailableView("No trips this day", systemImage: "car")
+                    ContentUnavailableView {
+                        Label("No trips this day", systemImage: "car")
+                    } actions: {
+                        addTripMenu
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                    }
                 }
             }
             .navigationTitle(DayCalendar.copenhagen.dayText(day))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if !trips.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) { addTripMenu }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
@@ -50,6 +59,12 @@ struct DayEditorView: View {
             .saveErrorAlert($errorMessage)
         }
         .presentationDetents([.medium, .large])
+    }
+
+    private var addTripMenu: some View {
+        AddTripMenu(trips: trips) { workplace in
+            save { try store.logTrip(workplace: workplace, on: day, createdVia: .calendar) }
+        }
     }
 
     private var totals: some View {
