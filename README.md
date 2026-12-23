@@ -26,10 +26,9 @@ the same order as TastSelv's own steps
 - **SwiftData** with a versioned schema (`SchemaV1`), a migration plan, and
   models kept CloudKit-ready for future iCloud sync
 - **Observation** (`@Observable`), not `ObservableObject`
-- **Swift concurrency:** strict checking set to *complete*, and the main
-  actor as the default isolation, so moving to the Swift 6 language mode is
-  a small step. Pure logic is marked `nonisolated`.
-- **MapKit** for address search and, next, route distance
+- **Swift 6 language mode**, with the main actor as the default isolation.
+  Pure logic is marked `nonisolated`.
+- **MapKit** for address search and route distance
 - **Swift Testing** for unit tests (parameterised, on in-memory stores) and
   **XCTest** for UI tests, run from one test plan with code coverage
 
