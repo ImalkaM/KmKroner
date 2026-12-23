@@ -25,6 +25,10 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack {
+                    if let day = DayCalendar.copenhagen.date(fromDayKey: today) {
+                        TodayHeader(today: day)
+                            .padding(.bottom, 8)
+                    }
                     ForEach(active) { workplace in
                         let trip = todaysTrip(for: workplace)
                         LogButton(

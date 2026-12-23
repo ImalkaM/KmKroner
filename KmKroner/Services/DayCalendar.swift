@@ -141,6 +141,13 @@ nonisolated struct DayCalendar: Sendable {
         return date.formatted(style)
     }
 
+    /// The day with its weekday, e.g. "Monday 9 November", in the phone's language.
+    func fullDayText(_ date: Date) -> String {
+        var style = Date.FormatStyle().weekday(.wide).day().month(.wide)
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
     /// The month for the screen, e.g. "November 2026", in the phone's language.
     func monthText(_ date: Date) -> String {
         var style = Date.FormatStyle().month(.wide).year()
