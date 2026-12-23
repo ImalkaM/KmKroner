@@ -36,6 +36,10 @@ struct LogButton: View {
         } else {
             Button(action: onLog) { card }
                 .buttonStyle(.plain)
+                // Says what a tap does; the card alone reads "Esmark, 50,5 km".
+                .accessibilityLabel(
+                    Text("Log trip to \(workplace.name), \(workplace.roundTripKm, format: .number) kilometres")
+                )
         }
     }
 
