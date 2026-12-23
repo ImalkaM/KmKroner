@@ -28,7 +28,7 @@ final class TripStore {
 
     private let context: ModelContext
 
-    /// The trip the last `logTrip` created, for Undo. Cleared by `undoLastLog`.
+    /// The last trip logged on Today, for Undo. Cleared by `undoLastLog`.
     private(set) var lastLog: Trip?
 
     init(context: ModelContext) {
@@ -47,11 +47,12 @@ final class TripStore {
         let trip = Trip(day: day, workplace: workplace, createdVia: createdVia)
         context.insert(trip)
         try context.save()
-        lastLog = trip
+        // Undo is only on Today, so it must not remove a trip added in the calendar.
+        if createdVia == .today { lastLog = trip }
         return .created(trip)
     }
 
-    /// Removes the trip the last `logTrip` created, if it still exists.
+    /// Removes the last trip logged on Today, if it still exists.
     func undoLastLog() throws {
         guard let trip = lastLog else { return }
         lastLog = nil

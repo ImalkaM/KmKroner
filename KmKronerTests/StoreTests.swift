@@ -98,6 +98,17 @@ struct StoreTests {
         #expect(stores.trips.lastLog == nil)
     }
 
+    @Test func undoSkipsTripsAddedInTheCalendar() throws {
+        let esmark = try makeWorkplace()
+        try stores.trips.logTrip(workplace: esmark, on: try instant("2026-11-10T12:00:00+01:00"))
+        try stores.trips.logTrip(workplace: esmark, on: try instant("2026-11-09T12:00:00+01:00"), createdVia: .calendar)
+
+        try stores.trips.undoLastLog()
+
+        #expect(try stores.trips.trips(on: "2026-11-10").isEmpty)
+        #expect(try stores.trips.trips(on: "2026-11-09").count == 1)
+    }
+
     @Test func undoAfterTheTripWasDeletedDoesNothing() throws {
         let esmark = try makeWorkplace()
         guard case .created(let trip) = try stores.trips.logTrip(workplace: esmark, on: .now) else {
