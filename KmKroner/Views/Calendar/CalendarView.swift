@@ -35,7 +35,10 @@ struct CalendarView: View {
                 .padding()
                 // Makes the gaps between the days swipeable too.
                 .contentShape(.rect)
-                .gesture(swipe)
+                .gesture(HorizontalSwipe(
+                    onSwipeLeft: { model.showNextMonth() },
+                    onSwipeRight: { model.showPreviousMonth() }
+                ))
             }
             // Unlike an overlay, this lets the last rows scroll clear of the message.
             .safeAreaInset(edge: .bottom) {
@@ -108,20 +111,6 @@ struct CalendarView: View {
             // Inside the button, so the whole square can be tapped.
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(.rect)
-    }
-
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 30)
-            .onEnded { drag in
-                let distance = drag.translation
-                // Mostly up or down is scrolling, not a swipe.
-                guard abs(distance.width) > abs(distance.height) else { return }
-                if distance.width > 0 {
-                    model.showPreviousMonth()
-                } else {
-                    model.showNextMonth()
-                }
-            }
     }
 }
 
