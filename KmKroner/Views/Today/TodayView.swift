@@ -32,6 +32,15 @@ struct TodayView: View {
                             workplace: workplace,
                             trip: trip,
                             onLog: { log(workplace) },
+                            onSetTripCount: { count in
+                                if let trip { save { try trips.setTripCount(count, for: trip) } }
+                            },
+                            onSetReimbursed: { reimbursed in
+                                if let trip {
+                                    trip.reimbursed = reimbursed
+                                    save { try trips.save() }
+                                }
+                            },
                             onRemove: { if let trip { remove(trip) } }
                         )
                     }
