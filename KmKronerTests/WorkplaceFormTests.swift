@@ -10,10 +10,8 @@ import SwiftData
 import Testing
 @testable import KmKroner
 
-/// Tests for saving the workplace form.
 @MainActor
 struct WorkplaceFormTests {
-    /// Changing logged trips here would give SKAT wrong km for days already driven.
     @Test func editingKeepsTheKmOfLoggedTrips() throws {
         let container = try ModelSchema.inMemoryContainer()
         let stores = AppStores(container: container)
@@ -25,13 +23,11 @@ struct WorkplaceFormTests {
         form.roundTripKm = 50
         #expect(form.save())
 
-        // The same workplace is updated, not added a second time.
         let workplaces = try container.mainContext.fetch(FetchDescriptor<Workplace>())
         #expect(workplaces.map(\.roundTripKm) == [50])
         #expect(esmark.trips?.map(\.roundTripKm) == [40])
     }
 
-    /// The old km belongs to the old address, so it would be wrong for the new one.
     @Test func aFailedMeasurementLeavesNoKmFromTheOldAddress() async throws {
         let container = try ModelSchema.inMemoryContainer()
         let stores = AppStores(container: container)
@@ -59,7 +55,7 @@ struct WorkplaceFormTests {
         #expect(form.roundTripKm == nil)
         #expect(!form.canSave)
 
-        // A number the user typed is theirs, so a new address leaves it alone.
+        // A typed km is left alone.
         form.roundTripKm = 50
         isOffline = false
         await form.pickAddress(address)

@@ -18,7 +18,7 @@ struct WorkplaceBadge: View {
             .foregroundStyle(.white)
             .frame(width: 36, height: 36)
             .background(workplaceColor.color, in: .circle)
-            // VoiceOver reads the workplace's name next to it instead.
+            // VoiceOver already reads the name next to it.
             .accessibilityHidden(true)
     }
 

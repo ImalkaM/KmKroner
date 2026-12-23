@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// The form for adding or editing a workplace. Show it in a sheet.
+/// Adds or edits a workplace. Show it in a sheet.
 struct WorkplaceFormView: View {
     @State var model: WorkplaceFormViewModel
     @State private var isPickingAddress = false
@@ -35,7 +35,7 @@ struct WorkplaceFormView: View {
                         Text("km")
                     }
                     Picker("Km from", selection: $model.distanceSource) {
-                        // Only the app can measure a route, so the user can't choose it here.
+                        // Only the app can measure a route.
                         if model.distanceSource == .route {
                             Text("Measured route").tag(DistanceSource.route)
                         }
@@ -78,7 +78,6 @@ struct WorkplaceFormView: View {
                 }
             }
             .sheet(isPresented: $isPickingAddress) {
-                // Entering km by hand needs no extra work: the km field is already on this form.
                 AddressSearchView(onPick: { address in Task { await model.pickAddress(address) } }, onEnterManually: {})
             }
         }

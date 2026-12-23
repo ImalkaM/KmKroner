@@ -5,7 +5,6 @@
 
 import SwiftUI
 
-/// A row of colour dots; the chosen one has a checkmark.
 struct WorkplaceColorPicker: View {
     @Binding var selection: WorkplaceColor
 
@@ -27,7 +26,7 @@ struct WorkplaceColorPicker: View {
                 .accessibilityAddTraits(option == selection ? .isSelected : [])
             }
         }
-        // Without this, a tap anywhere in a form row presses every button in it.
+        // Otherwise one tap in a form row presses every button in it.
         .buttonStyle(.borderless)
     }
 }
