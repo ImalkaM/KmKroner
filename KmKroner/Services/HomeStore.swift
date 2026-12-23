@@ -36,12 +36,9 @@ final class HomeStore {
 
     /// The address the user lived at on the Copenhagen day of `day`.
     func address(on day: Date) throws -> HomeAddress? {
-        let start = DayCalendar.copenhagen.startOfDay(day)
         // Filtered in Swift: there are only a handful of addresses, and this
         // avoids optional comparisons in #Predicate.
-        return try context.fetch(FetchDescriptor<HomeAddress>()).first {
-            $0.validFrom <= start && ($0.validTo.map { start < $0 } ?? true)
-        }
+        try context.fetch(FetchDescriptor<HomeAddress>()).first { $0.isHome(on: day) }
     }
 
     /// Makes `address` current from `day`, closing the previous current

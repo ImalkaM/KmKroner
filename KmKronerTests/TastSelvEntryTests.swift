@@ -63,6 +63,35 @@ struct TastSelvEntryTests {
         #expect(entries.map(\.dayCount) == [1, 1])
     }
 
+    @MainActor
+    @Test func aTripUsesTheHomeOfItsDay() throws {
+        let calendar = DayCalendar.copenhagen
+        let moveDay = try #require(calendar.date(fromDayKey: "2026-08-01"))
+        let january = try #require(calendar.date(fromDayKey: "2026-01-01"))
+        let old = HomeAddress(
+            label: "Home", formattedAddress: "Aarhus", latitude: 0, longitude: 0, validFrom: january, validTo: moveDay
+        )
+        let new = HomeAddress(label: "Home", formattedAddress: "Odense", latitude: 0, longitude: 0, validFrom: moveDay)
+        let workplace = Workplace(name: "Esmark", roundTripKm: 42.6)
+
+        // The day before the move, the moving day, and a day before the first home.
+        let days = [calendar.dayBefore(moveDay), moveDay, calendar.dayBefore(january)]
+        let homes = days.map { Trip(day: $0, workplace: workplace).tripRecord(homes: [new, old]).route.homeAddress }
+
+        #expect(homes == ["Aarhus", "Odense", ""])
+    }
+
+    @MainActor
+    @Test func twoRoundTripsAreOneDayWithDoubleKm() throws {
+        let day = try #require(DayCalendar.copenhagen.date(fromDayKey: "2026-03-02"))
+        let trip = Trip(day: day, workplace: Workplace(name: "Wolt", roundTripKm: 18), tripCount: 2)
+
+        let entries = TastSelvEntry.entries(for: [trip.tripRecord(homes: [])], year: 2026)
+
+        #expect(entries.map(\.dayCount) == [1])
+        #expect(entries.map(\.route.kmPerDay) == [36])
+    }
+
     /// A day at Esmark. Without `home`, the user lives in Aarhus.
     private func record(_ dayKey: String, km: Double = 42.6, reimbursed: Bool = false) -> TripRecord {
         record(dayKey, home: aarhus, km: km, reimbursed: reimbursed)

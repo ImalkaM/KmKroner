@@ -47,5 +47,13 @@ extension SchemaV1 {
 
         /// Whether this is the address the user lives at now.
         var isCurrent: Bool { validTo == nil }
+
+        /// Whether the user lived here on the Copenhagen day of `day`.
+        func isHome(on day: Date) -> Bool {
+            let start = DayCalendar.copenhagen.startOfDay(day)
+            guard validFrom <= start else { return false }
+            guard let validTo else { return true }
+            return start < validTo
+        }
     }
 }
