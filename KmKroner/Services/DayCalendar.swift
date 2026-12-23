@@ -126,6 +126,25 @@ nonisolated struct DayCalendar: Sendable {
         return date.formatted(style)
     }
 
+    /// The month for the screen, e.g. "November 2026", in the phone's language.
+    func monthText(_ date: Date) -> String {
+        var style = Date.FormatStyle().month(.wide).year()
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
+    /// The short weekday for the screen, e.g. "Mon", in the phone's language.
+    func weekdayText(_ date: Date) -> String {
+        var style = Date.FormatStyle().weekday(.abbreviated)
+        style.timeZone = calendar.timeZone
+        return date.formatted(style)
+    }
+
+    /// The day of the month, 1–31.
+    func dayNumber(_ date: Date) -> Int {
+        calendar.component(.day, from: date)
+    }
+
     /// Whether `date` falls on a day after today. A later time today is not
     /// in the future: trips are logged per day, so today is always loggable.
     ///
