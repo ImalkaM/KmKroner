@@ -6,11 +6,14 @@
 import SwiftData
 import SwiftUI
 
-/// One day's trips. Show it in a sheet.
+/// One day's trips, to look at or correct. Show it in a sheet.
 struct DayEditorView: View {
     let day: Date
     @Query private var trips: [Trip]
+    @Environment(TripStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var isShowingError = false
+    @State private var errorMessage = ""
 
     init(day: Date) {
         self.day = day
@@ -23,7 +26,11 @@ struct DayEditorView: View {
             Form {
                 ForEach(trips) { trip in
                     Section {
-                        row(for: trip)
+                        TripEditor(
+                            trip: trip,
+                            onSetTripCount: { count in save { try store.setTripCount(count, for: trip) } },
+                            onSave: { save { try store.save() } }
+                        )
                     }
                 }
                 if !trips.isEmpty { totals }
@@ -40,18 +47,13 @@ struct DayEditorView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .alert("Couldn’t save the change", isPresented: $isShowingError) {
+                Button("OK") {}
+            } message: {
+                Text(errorMessage)
+            }
         }
         .presentationDetents([.medium, .large])
-    }
-
-    private func row(for trip: Trip) -> some View {
-        HStack {
-            WorkplaceBadge(name: trip.workplace?.name ?? "", colorTag: trip.workplace?.colorTag ?? "")
-            Text(trip.workplace?.name ?? "")
-            Spacer()
-            DistanceText(km: trip.roundTripKm, tripCount: trip.tripCount)
-                .foregroundStyle(.secondary)
-        }
     }
 
     private var totals: some View {
@@ -63,6 +65,15 @@ struct DayEditorView: View {
             if crossings > 0 {
                 LabeledContent("Bridge crossings", value: crossings, format: .number)
             }
+        }
+    }
+
+    private func save(_ change: () throws -> Void) {
+        do {
+            try change()
+        } catch {
+            errorMessage = error.localizedDescription
+            isShowingError = true
         }
     }
 }
