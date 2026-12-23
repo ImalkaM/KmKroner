@@ -12,6 +12,8 @@ struct DayEditorView: View {
     @Query private var trips: [Trip]
     @Environment(TripStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    /// Set while asking why there were extra trips.
+    @State private var extraTrips: ExtraTrips?
     @State private var errorMessage: String?
 
     init(day: Date) {
@@ -27,7 +29,7 @@ struct DayEditorView: View {
                     Section {
                         TripEditor(
                             trip: trip,
-                            onSetTripCount: { count in save { try store.setTripCount(count, note: trip.note ?? "", for: trip) } },
+                            onSetTripCount: { setTripCount($0, for: trip) },
                             onSave: { save { try store.save() } },
                             onRemove: { save { try store.delete(trip) } }
                         )
@@ -56,6 +58,7 @@ struct DayEditorView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .sheet(item: $extraTrips) { ExtraTripsView(extraTrips: $0) }
             .saveErrorAlert($errorMessage)
         }
         .presentationDetents([.medium, .large])
@@ -76,6 +79,14 @@ struct DayEditorView: View {
             if crossings > 0 {
                 LabeledContent("Bridge crossings", value: crossings, format: .number)
             }
+        }
+    }
+
+    private func setTripCount(_ count: Int, for trip: Trip) {
+        if count > 1 {
+            extraTrips = ExtraTrips(trip: trip, count: count)
+        } else {
+            save { try store.setTripCount(count, note: trip.note ?? "", for: trip) }
         }
     }
 

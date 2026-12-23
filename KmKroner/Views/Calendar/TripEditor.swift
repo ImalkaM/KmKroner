@@ -57,14 +57,31 @@ struct TripEditor: View {
         )
         Toggle("Employer pays for the driving", isOn: $trip.reimbursed)
             .onChange(of: trip.reimbursed) { onSave() }
-        TextField("Note (optional)", text: note, axis: .vertical)
-            .onChange(of: trip.note) { onSave() }
+        if trip.tripCount > 1 {
+            reasonButton
+        } else {
+            TextField("Note (optional)", text: note, axis: .vertical)
+                .onChange(of: trip.note) { onSave() }
+        }
         Button("Remove trip", role: .destructive) { isConfirmingRemove = true }
             .confirmationDialog("Remove this trip?", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
                 Button("Remove trip", role: .destructive, action: onRemove)
             } message: {
                 Text("You can’t undo this.")
             }
+    }
+
+    /// Extra trips need a note, so it's edited in the sheet, which can't save an empty one.
+    private var reasonButton: some View {
+        Button {
+            onSetTripCount(trip.tripCount)
+        } label: {
+            if let note = trip.note {
+                LabeledContent("Reason", value: note)
+            } else {
+                Label("Add a reason", systemImage: "exclamationmark.circle")
+            }
+        }
     }
 
     /// Keeps the old km if the field is empty or 0.
