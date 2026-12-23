@@ -27,7 +27,7 @@ struct BackfillTests {
     func startsWithTheYearUpToYesterday(days: [String]) throws {
         let today = try #require(calendar.date(fromDayKey: days[0]))
 
-        let model = BackfillViewModel(store: stores.trips, now: today)
+        let model = BackfillViewModel(store: stores.trips, homes: stores.homes, now: today)
 
         #expect(calendar.dayKey(model.startDate) == days[1])
         #expect(calendar.dayKey(model.endDate) == days[2])
@@ -40,7 +40,7 @@ struct BackfillTests {
         let sunday = try #require(calendar.date(fromDayKey: "2026-11-15"))
         try stores.trips.logTrip(workplace: esmark, on: monday)
 
-        let model = BackfillViewModel(store: stores.trips, workplace: esmark)
+        let model = BackfillViewModel(store: stores.trips, homes: stores.homes, workplace: esmark)
         model.startDate = monday
         model.endDate = sunday
         #expect(model.preview == TripStore.BulkResult(inserted: 4, skipped: 1))
@@ -50,5 +50,23 @@ struct BackfillTests {
 
         model.endDate = calendar.dayBefore(monday)
         #expect(model.preview == TripStore.BulkResult(inserted: 0, skipped: 0))
+    }
+
+    @Test func warnsOnlyWhenTheStartIsBeforeTheMove() throws {
+        let january = try #require(calendar.date(fromDayKey: "2026-01-01"))
+        let moveDay = try #require(calendar.date(fromDayKey: "2026-06-01"))
+        let model = BackfillViewModel(store: stores.trips, homes: stores.homes)
+        let aarhus = HomeAddress(label: "Home", formattedAddress: "Aarhus", latitude: 0, longitude: 0, validFrom: january)
+        try stores.homes.moveHome(to: aarhus, from: january)
+        model.startDate = january
+        #expect(model.movedHomeOn == nil)
+
+        let odense = HomeAddress(label: "Home", formattedAddress: "Odense", latitude: 0, longitude: 0, validFrom: moveDay)
+        try stores.homes.moveHome(to: odense, from: moveDay)
+        #expect(model.movedHomeOn == moveDay)
+        model.startDate = calendar.dayBefore(moveDay)
+        #expect(model.movedHomeOn == moveDay)
+        model.startDate = moveDay
+        #expect(model.movedHomeOn == nil)
     }
 }

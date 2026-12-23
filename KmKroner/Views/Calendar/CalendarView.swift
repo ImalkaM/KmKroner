@@ -17,6 +17,7 @@ struct CalendarView: View {
     @State private var openDay: OpenDay?
     @State private var isBackfilling = false
     @Environment(TripStore.self) private var store
+    @Environment(HomeStore.self) private var homes
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -44,7 +45,7 @@ struct CalendarView: View {
                 }
             }
             .sheet(isPresented: $isBackfilling) {
-                BackfillView(model: BackfillViewModel(store: store))
+                BackfillView(model: BackfillViewModel(store: store, homes: homes))
             }
             .sheet(item: $openDay) { openDay in
                 DayEditorView(day: openDay.date)

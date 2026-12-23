@@ -15,11 +15,13 @@ final class BackfillViewModel {
     var weekdays = Weekday.workdays
 
     private let store: TripStore
+    private let homes: HomeStore
     private let calendar = DayCalendar.copenhagen
 
     /// Starts with 1 January to yesterday. On 1 January that's all of last year.
-    init(store: TripStore, workplace: Workplace? = nil, now: Date = .now) {
+    init(store: TripStore, homes: HomeStore, workplace: Workplace? = nil, now: Date = .now) {
         self.store = store
+        self.homes = homes
         self.workplace = workplace
         let yesterday = calendar.dayBefore(now)
         let year = calendar.incomeYear(of: yesterday)
@@ -40,5 +42,15 @@ final class BackfillViewModel {
     var preview: TripStore.BulkResult? {
         guard let workplace else { return nil }
         return try? store.previewBulkInsert(workplace: workplace, dates: dates)
+    }
+
+    /// The day the user moved to the current home, if they lived somewhere else
+    /// on the start date. Days before it probably need a different km.
+    var movedHomeOn: Date? {
+        guard let current = try? homes.current(),
+              let homeAtStart = try? homes.address(on: startDate),
+              homeAtStart.validFrom < current.validFrom
+        else { return nil }
+        return current.validFrom
     }
 }

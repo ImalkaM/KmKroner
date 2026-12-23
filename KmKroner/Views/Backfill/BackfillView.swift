@@ -39,6 +39,15 @@ struct BackfillView: View {
                 Section("Weekdays") {
                     WeekdayPicker(selection: $model.weekdays)
                 }
+                if let movedHomeOn = model.movedHomeOn {
+                    Section {
+                        Label(
+                            "You moved home on \(DayCalendar.copenhagen.dayText(movedHomeOn)). If the km was different before that, add those days separately, with the workplace's km set to the old distance.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(.subheadline)
+                    }
+                }
                 if let workplace = model.workplace, let preview = model.preview {
                     Section {
                         LabeledContent("Days to add", value: preview.inserted, format: .number)
