@@ -11,6 +11,7 @@ struct WorkplaceListView: View {
     // Animated, or a row being brought back gets stuck over the "Archived" header for a moment.
     @Query(sort: \Workplace.name, animation: .default) private var workplaces: [Workplace]
     @Environment(WorkplaceStore.self) private var store
+    @Environment(HomeStore.self) private var homes
     @State private var isShowingError = false
     @State private var errorMessage = ""
     @State private var isAdding = false
@@ -52,10 +53,12 @@ struct WorkplaceListView: View {
             Button("Add workplace", systemImage: "plus") { isAdding = true }
         }
         .sheet(isPresented: $isAdding) {
-            WorkplaceFormView(model: WorkplaceFormViewModel(store: store))
+            WorkplaceFormView(model: WorkplaceFormViewModel(store: store, homes: homes))
         }
         .sheet(item: $editing) { workplace in
-            WorkplaceFormView(model: WorkplaceFormViewModel(store: store, workplace: workplace))
+            WorkplaceFormView(
+                model: WorkplaceFormViewModel(store: store, homes: homes, workplace: workplace)
+            )
         }
     }
 

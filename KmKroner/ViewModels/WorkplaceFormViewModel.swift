@@ -3,6 +3,7 @@
 //  KmKroner
 //
 
+import CoreLocation
 import Foundation
 import Observation
 
@@ -32,13 +33,26 @@ final class WorkplaceFormViewModel {
     var color = WorkplaceColor.blue
     /// Why saving failed, in words the form can show.
     private(set) var errorMessage: String?
+    /// Whether the app is waiting for the map right now.
+    private(set) var isMeasuring = false
+    /// Why measuring failed, in words the form can show.
+    private(set) var measuringError: String?
 
     private let store: WorkplaceStore
+    private let homes: HomeStore
+    private let routes: RouteDistanceService
     /// The workplace being edited, or `nil` when adding a new one.
     private let workplace: Workplace?
 
-    init(store: WorkplaceStore, workplace: Workplace? = nil) {
+    init(
+        store: WorkplaceStore,
+        homes: HomeStore,
+        routes: RouteDistanceService = RouteDistanceService(provider: MapKitRouteProvider()),
+        workplace: Workplace? = nil
+    ) {
         self.store = store
+        self.homes = homes
+        self.routes = routes
         self.workplace = workplace
         if let workplace {
             name = workplace.name
@@ -61,11 +75,46 @@ final class WorkplaceFormViewModel {
 
     /// Needs a name, and km above 0 so no trip is logged as 0 km by mistake.
     var canSave: Bool {
-        !trimmedName.isEmpty && (roundTripKm ?? 0) > 0
+        !trimmedName.isEmpty && (roundTripKm ?? 0) > 0 && !isMeasuring
     }
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Where the workplace is, or `nil` when it has no address.
+    private var coordinate: CLLocationCoordinate2D? {
+        if let newAddress {
+            return CLLocationCoordinate2D(latitude: newAddress.latitude, longitude: newAddress.longitude)
+        }
+        guard let workplace, !workplace.formattedAddress.isEmpty else { return nil }
+        return workplace.coordinate
+    }
+
+    /// Uses a new address, and measures the km unless the user typed their own.
+    func pickAddress(_ address: PickedAddress) async {
+        newAddress = address
+        if roundTripKm == nil || distanceSource == .route {
+            // Cleared first: if measuring fails, the old address's km must not stay.
+            roundTripKm = nil
+            await measureRoute()
+        }
+    }
+
+    /// Fills in the km from the current home to the workplace. If it fails, the km stays as it was.
+    func measureRoute() async {
+        guard let coordinate, let home = try? homes.current() else { return }
+        isMeasuring = true
+        measuringError = nil
+        do {
+            let km = try await routes.roundTripKm(home: home.coordinate, work: coordinate, recalculate: true)
+            // In this order, because setting the km can change the source.
+            roundTripKm = km
+            distanceSource = .route
+        } catch {
+            measuringError = error.localizedDescription
+        }
+        isMeasuring = false
     }
 
     /// Adds or updates the workplace. Returns whether it worked, so the form knows if it can close.

@@ -79,7 +79,7 @@ struct WorkplaceFormView: View {
             }
             .sheet(isPresented: $isPickingAddress) {
                 // Entering km by hand needs no extra work: the km field is already on this form.
-                AddressSearchView(onPick: { address in model.newAddress = address }, onEnterManually: {})
+                AddressSearchView(onPick: { address in Task { await model.pickAddress(address) } }, onEnterManually: {})
             }
         }
     }
