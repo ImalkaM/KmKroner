@@ -16,6 +16,8 @@ struct WorkplaceBadge: View {
         Text(initials)
             .font(.subheadline.bold())
             .foregroundStyle(.white)
+            // The circle has a fixed size, so the letters do too.
+            .dynamicTypeSize(.large)
             .frame(width: 36, height: 36)
             .background(workplaceColor.color, in: .circle)
             // VoiceOver already reads the name next to it.
