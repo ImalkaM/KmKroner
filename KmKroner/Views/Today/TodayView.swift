@@ -10,6 +10,8 @@ import SwiftUI
 struct TodayView: View {
     @Query(sort: \Workplace.name) private var workplaces: [Workplace]
     @Environment(TripStore.self) private var trips
+    /// The trip the Undo message is about.
+    @State private var justLogged: Trip?
     @State private var isShowingError = false
     @State private var errorMessage = ""
 
@@ -36,8 +38,20 @@ struct TodayView: View {
                     )
                 }
             }
+            .overlay(alignment: .bottom) {
+                if let justLogged {
+                    UndoMessage(workplaceName: justLogged.workplace?.name ?? "", onUndo: undo)
+                }
+            }
+            .animation(.default, value: justLogged)
+            .sensoryFeedback(.success, trigger: justLogged) { _, new in new != nil }
+            // Starts over for each new trip.
+            .task(id: justLogged) {
+                try? await Task.sleep(for: .seconds(5))
+                if !Task.isCancelled { justLogged = nil }
+            }
             .navigationTitle("Today")
-            .alert("Couldn’t log the trip", isPresented: $isShowingError) {
+            .alert("Couldn’t save the change", isPresented: $isShowingError) {
                 Button("OK") {}
             } message: {
                 Text(errorMessage)
@@ -51,9 +65,22 @@ struct TodayView: View {
     }
 
     private func log(_ workplace: Workplace) {
-        do {
+        save {
             // Does nothing if today is already logged.
-            try trips.logTrip(workplace: workplace, on: .now)
+            if case .created(let trip) = try trips.logTrip(workplace: workplace, on: .now) {
+                justLogged = trip
+            }
+        }
+    }
+
+    private func undo() {
+        justLogged = nil
+        save { try trips.undoLastLog() }
+    }
+
+    private func save(_ change: () throws -> Void) {
+        do {
+            try change()
         } catch {
             errorMessage = error.localizedDescription
             isShowingError = true
