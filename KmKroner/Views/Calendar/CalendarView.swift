@@ -16,6 +16,9 @@ struct CalendarView: View {
     @State private var model = CalendarViewModel()
     @State private var openDay: OpenDay?
     @State private var isBackfilling = false
+    /// The backfill the "days added" message is about.
+    @State private var lastBackfill: Backfill?
+    @State private var errorMessage: String?
     @Environment(TripStore.self) private var store
     @Environment(HomeStore.self) private var homes
     @Environment(\.scenePhase) private var scenePhase
@@ -34,7 +37,20 @@ struct CalendarView: View {
                 .contentShape(.rect)
                 .gesture(swipe)
             }
+            // Unlike an overlay, this lets the last rows scroll clear of the message.
+            .safeAreaInset(edge: .bottom) {
+                if let lastBackfill {
+                    UndoMessage(
+                        text: lastBackfill.dayCount == 1 ? "1 day added" : "\(lastBackfill.dayCount) days added",
+                        undoTitle: "Undo all",
+                        onUndo: { undo(lastBackfill) },
+                        onClose: { self.lastBackfill = nil }
+                    )
+                }
+            }
+            .animation(.default, value: lastBackfill?.batchID)
             .navigationTitle("Calendar")
+            .saveErrorAlert($errorMessage)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Add past days", systemImage: "calendar.badge.plus") { isBackfilling = true }
@@ -47,6 +63,7 @@ struct CalendarView: View {
             .sheet(isPresented: $isBackfilling) {
                 BackfillView(model: BackfillViewModel(store: store, homes: homes)) { backfill in
                     model.showMonth(of: backfill.startDate)
+                    lastBackfill = backfill
                 }
             }
             .sheet(item: $openDay) { openDay in
@@ -58,6 +75,15 @@ struct CalendarView: View {
                     try? await Task.sleep(for: .seconds(60))
                 }
             }
+        }
+    }
+
+    private func undo(_ backfill: Backfill) {
+        do {
+            try store.undoBatch(backfill.batchID)
+            lastBackfill = nil
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 
