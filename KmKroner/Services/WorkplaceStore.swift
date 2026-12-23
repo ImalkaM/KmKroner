@@ -7,7 +7,7 @@ import Foundation
 import Observation
 import SwiftData
 
-/// Adds, archives, deletes and re-measures workplaces.
+/// Adds, archives and deletes workplaces, and changes their km.
 @Observable
 final class WorkplaceStore {
     enum StoreError: LocalizedError {
@@ -53,25 +53,6 @@ final class WorkplaceStore {
         let count = workplace.trips?.count ?? 0
         guard count == 0 else { throw StoreError.hasTrips(count: count) }
         context.delete(workplace)
-        try context.save()
-    }
-
-    /// Looks up the km from `home` and saves it on the workplace. Logged trips keep their km.
-    func measureKm(
-        of workplace: Workplace,
-        from home: HomeAddress,
-        using routes: RouteDistanceService,
-        recalculate: Bool = false
-    ) async throws {
-        // If this fails, the function stops here and the workplace is unchanged.
-        let km = try await routes.roundTripKm(
-            home: home.coordinate,
-            work: workplace.coordinate,
-            recalculate: recalculate
-        )
-        workplace.roundTripKm = km
-        workplace.distanceSource = .route
-        workplace.distanceUpdatedAt = .now
         try context.save()
     }
 

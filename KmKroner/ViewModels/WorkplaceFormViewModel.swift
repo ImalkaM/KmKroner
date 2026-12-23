@@ -122,7 +122,7 @@ final class WorkplaceFormViewModel {
         isMeasuring = true
         measuringError = nil
         do {
-            let km = try await routes.roundTripKm(home: home.coordinate, work: coordinate, recalculate: true)
+            let km = try await routes.roundTripKm(home: home.coordinate, work: coordinate)
             roundTripKm = km
             distanceSource = .route
         } catch {

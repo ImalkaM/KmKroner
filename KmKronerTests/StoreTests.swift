@@ -221,35 +221,6 @@ struct StoreTests {
 
     // MARK: WorkplaceStore
 
-    /// Losing or half-changing the km would put a wrong number in the tax form.
-    @Test func measuredKmIsReusedAndSurvivesAFailedLookup() async throws {
-        let esmark = try makeWorkplace()
-        let home = HomeAddress(
-            label: "Home", formattedAddress: "", latitude: 56.15, longitude: 10.20, validFrom: .now
-        )
-        var isOffline = false
-        let provider = MockRouteProvider { _, _ in
-            if isOffline { throw URLError(.notConnectedToInternet) }
-            return 23_400
-        }
-        let routes = RouteDistanceService(provider: provider)
-
-        // Measured twice, but the map is only asked once: there and back.
-        try await stores.workplaces.measureKm(of: esmark, from: home, using: routes)
-        try await stores.workplaces.measureKm(of: esmark, from: home, using: routes)
-        #expect(esmark.roundTripKm == 47)
-        #expect(esmark.distanceSource == .route)
-        #expect(provider.requestCount == 2)
-
-        // Recalculating asks the map again; when that fails, the km stays.
-        isOffline = true
-        await #expect(throws: RouteDistanceService.RouteError.self) {
-            try await stores.workplaces.measureKm(of: esmark, from: home, using: routes, recalculate: true)
-        }
-        #expect(esmark.roundTripKm == 47)
-        #expect(provider.requestCount == 3)
-    }
-
     @Test func workplaceWithTripsCannotBeDeleted() throws {
         let esmark = try makeWorkplace()
         try stores.trips.logTrip(workplace: esmark, on: .now)
