@@ -9,25 +9,38 @@ import SwiftUI
 struct MonthDayList: View {
     /// By day key, e.g. "2026-11-09".
     let tripsByDay: [String: [Trip]]
+    let onOpenDay: (Date) -> Void
+
+    /// Grows with the text size, so the workplaces line up below each other.
+    @ScaledMetric private var dayNameWidth = 64
 
     var body: some View {
         let dayKeys = tripsByDay.keys.sorted()
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(title(dayCount: dayKeys.count))
                 .font(.headline)
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-                ForEach(dayKeys, id: \.self) { dayKey in
-                    let trips = tripsByDay[dayKey] ?? []
-                    GridRow(alignment: .firstTextBaseline) {
-                        Text(dayName(trips))
-                            .foregroundStyle(.secondary)
-                        VStack(spacing: 4) {
-                            ForEach(trips) { trip in row(for: trip) }
-                        }
-                    }
-                }
+            ForEach(dayKeys, id: \.self) { dayKey in
+                dayRow(tripsByDay[dayKey] ?? [])
             }
         }
+    }
+
+    private func dayRow(_ trips: [Trip]) -> some View {
+        Button {
+            if let date = trips.first?.date { onOpenDay(date) }
+        } label: {
+            HStack(alignment: .firstTextBaseline) {
+                Text(dayName(trips))
+                    .foregroundStyle(.secondary)
+                    .frame(width: dayNameWidth, alignment: .leading)
+                VStack(spacing: 4) {
+                    ForEach(trips) { trip in row(for: trip) }
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private func row(for trip: Trip) -> some View {

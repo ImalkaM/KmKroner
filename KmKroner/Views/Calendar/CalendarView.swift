@@ -5,9 +5,16 @@
 
 import SwiftUI
 
+/// The day whose sheet is open. `.sheet(item:)` needs an `Identifiable` value.
+private struct OpenDay: Identifiable {
+    let date: Date
+    var id: Date { date }
+}
+
 /// The month calendar of worked days.
 struct CalendarView: View {
     @State private var model = CalendarViewModel()
+    @State private var openDay: OpenDay?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -15,7 +22,9 @@ struct CalendarView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
-                    MonthTrips(month: model.month, today: model.today)
+                    MonthTrips(month: model.month, today: model.today) { day in
+                        openDay = OpenDay(date: day)
+                    }
                 }
                 .padding()
                 // Makes the gaps between the days swipeable too.
@@ -26,6 +35,9 @@ struct CalendarView: View {
             .toolbar {
                 Button("Today") { model.showCurrentMonth() }
                     .disabled(model.isCurrentMonth)
+            }
+            .sheet(item: $openDay) { openDay in
+                DayEditorView(day: openDay.date)
             }
             .task(id: scenePhase) {
                 while !Task.isCancelled {

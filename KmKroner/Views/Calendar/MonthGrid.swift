@@ -12,6 +12,7 @@ struct MonthGrid: View {
     let today: Date
     /// By day key, e.g. "2026-11-09".
     let tripsByDay: [String: [Trip]]
+    let onOpenDay: (Date) -> Void
 
     private let calendar = DayCalendar.copenhagen
 
@@ -58,17 +59,21 @@ struct MonthGrid: View {
         if let day {
             let isToday = calendar.dayKey(day) == calendar.dayKey(today)
             let trips = tripsByDay[calendar.dayKey(day)] ?? []
-            VStack(spacing: 2) {
-                Text("\(calendar.dayNumber(day))")
-                    .fontWeight(isToday ? .bold : .regular)
-                    .foregroundStyle(calendar.isFuture(day, now: today) ? .tertiary : .primary)
-                dots(for: trips)
+            Button { onOpenDay(day) } label: {
+                VStack(spacing: 2) {
+                    Text("\(calendar.dayNumber(day))")
+                        .fontWeight(isToday ? .bold : .regular)
+                    dots(for: trips)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .overlay {
+                    if isToday { Circle().stroke(.tint, lineWidth: 2) }
+                }
+                .contentShape(.rect)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .overlay {
-                if isToday { Circle().stroke(.tint, lineWidth: 2) }
-            }
-            .accessibilityElement()
+            // Plain, or the numbers turn blue like links.
+            .buttonStyle(.plain)
+            .disabled(calendar.isFuture(day, now: today))
             .accessibilityLabel(label(for: day, trips: trips))
         } else {
             Color.clear
@@ -105,7 +110,8 @@ struct MonthGrid: View {
     MonthGrid(
         month: calendar.date(fromDayKey: "2026-11-01")!,
         today: calendar.date(fromDayKey: "2026-11-09")!,
-        tripsByDay: [:]
+        tripsByDay: [:],
+        onOpenDay: { _ in }
     )
     .padding()
 }
