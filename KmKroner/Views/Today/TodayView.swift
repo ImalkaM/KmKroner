@@ -62,7 +62,8 @@ struct TodayView: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if let justLogged {
+                // Without a context, the trip was removed in the calendar.
+                if let justLogged, justLogged.modelContext != nil {
                     UndoMessage(workplaceName: justLogged.workplace?.name ?? "", onUndo: undo)
                 }
             }

@@ -29,7 +29,8 @@ struct DayEditorView: View {
                         TripEditor(
                             trip: trip,
                             onSetTripCount: { count in save { try store.setTripCount(count, for: trip) } },
-                            onSave: { save { try store.save() } }
+                            onSave: { save { try store.save() } },
+                            onRemove: { save { try store.delete(trip) } }
                         )
                     }
                 }

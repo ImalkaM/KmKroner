@@ -3,6 +3,7 @@
 //  KmKroner
 //
 
+import SwiftData
 import SwiftUI
 
 /// The form rows for one trip. Changes go straight into the trip.
@@ -10,15 +11,23 @@ struct TripEditor: View {
     @Bindable var trip: Trip
     let onSetTripCount: (Int) -> Void
     let onSave: () -> Void
+    let onRemove: () -> Void
 
     /// What's typed. A copy, so an empty or 0 km never reaches the trip.
     @State private var km: Double?
     @FocusState private var isEditingKm: Bool
+    @State private var isConfirmingRemove = false
 
-    init(trip: Trip, onSetTripCount: @escaping (Int) -> Void, onSave: @escaping () -> Void) {
+    init(
+        trip: Trip,
+        onSetTripCount: @escaping (Int) -> Void,
+        onSave: @escaping () -> Void,
+        onRemove: @escaping () -> Void
+    ) {
         self.trip = trip
         self.onSetTripCount = onSetTripCount
         self.onSave = onSave
+        self.onRemove = onRemove
         _km = State(initialValue: trip.roundTripKm)
     }
 
@@ -50,10 +59,18 @@ struct TripEditor: View {
             .onChange(of: trip.reimbursed) { onSave() }
         TextField("Note (optional)", text: note, axis: .vertical)
             .onChange(of: trip.note) { onSave() }
+        Button("Remove trip", role: .destructive) { isConfirmingRemove = true }
+            .confirmationDialog("Remove this trip?", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
+                Button("Remove trip", role: .destructive, action: onRemove)
+            } message: {
+                Text("You can’t undo this.")
+            }
     }
 
     /// Keeps the old km if the field is empty or 0.
     private func saveKm() {
+        // Removing the trip also closes its field, and then there's nothing to save.
+        guard trip.modelContext != nil else { return }
         guard let km, km > 0 else {
             km = trip.roundTripKm
             return
