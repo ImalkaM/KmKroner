@@ -148,6 +148,40 @@ struct DayCalendarTests {
         #expect(cal.calendar.firstWeekday == Weekday.monday.rawValue)
     }
 
+    // MARK: Month view
+
+    /// A month and how it should look on screen.
+    struct MonthCase {
+        let firstDay: String
+        let dayCount: Int
+        let blanksBefore: Int
+        let weekNumbers: [Int]
+    }
+
+    @Test(arguments: [
+        // Starts on a Monday and fills exactly four weeks.
+        MonthCase(firstDay: "2027-02-01", dayCount: 28, blanksBefore: 0, weekNumbers: [5, 6, 7, 8]),
+        // Start on a Sunday; March also changes to summer time.
+        MonthCase(firstDay: "2026-11-01", dayCount: 30, blanksBefore: 6, weekNumbers: [44, 45, 46, 47, 48, 49]),
+        MonthCase(firstDay: "2026-03-01", dayCount: 31, blanksBefore: 6, weekNumbers: [9, 10, 11, 12, 13, 14]),
+        // Changes to winter time.
+        MonthCase(firstDay: "2026-10-01", dayCount: 31, blanksBefore: 3, weekNumbers: [40, 41, 42, 43, 44]),
+        // 1 January 2027 is still in week 53.
+        MonthCase(firstDay: "2027-01-01", dayCount: 31, blanksBefore: 4, weekNumbers: [53, 1, 2, 3, 4]),
+    ])
+    func monthIsSplitIntoWeeks(_ month: MonthCase) throws {
+        let calendar = DayCalendar.copenhagen
+        let weeks = calendar.weeks(inMonthOf: try #require(calendar.date(fromDayKey: month.firstDay)))
+        #expect(weeks.map(\.number) == month.weekNumbers)
+        #expect(weeks.allSatisfy { $0.days.count == 7 })
+
+        let cells = weeks.flatMap(\.days)
+        #expect(cells.prefix { $0 == nil }.count == month.blanksBefore)
+        let yearAndMonth = String(month.firstDay.dropLast(2))
+        let expectedKeys = (1...month.dayCount).map { yearAndMonth + String(format: "%02d", $0) }
+        #expect(cells.compactMap { $0 }.map(calendar.dayKey) == expectedKeys)
+    }
+
     // MARK: Independence from the phone's settings
 
     /// The reason DayCalendar exists: the phone's time zone must not change

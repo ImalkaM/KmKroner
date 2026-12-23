@@ -30,6 +30,8 @@ nonisolated struct DayCalendar: Sendable {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         calendar.firstWeekday = Weekday.monday.rawValue
+        // Danish (ISO) week numbers: week 1 has at least 4 days in the new year.
+        calendar.minimumDaysInFirstWeek = 4
         self.calendar = calendar
     }
 
@@ -93,6 +95,25 @@ nonisolated struct DayCalendar: Sendable {
         return result
     }
 
+    /// The weeks of the month `date` falls in, Monday first.
+    func weeks(inMonthOf date: Date) -> [CalendarWeek] {
+        let month = calendar.dateInterval(of: .month, for: date)!
+        var monday = calendar.dateInterval(of: .weekOfYear, for: month.start)!.start
+        var weeks: [CalendarWeek] = []
+        while monday < month.end {
+            var days: [Date?] = []
+            for offset in 0..<7 {
+                let day = calendar.date(byAdding: .day, value: offset, to: monday)!
+                let isInMonth = day >= month.start && day < month.end
+                days.append(isInMonth ? day : nil)
+            }
+            let number = calendar.component(.weekOfYear, from: monday)
+            weeks.append(CalendarWeek(number: number, days: days))
+            monday = calendar.date(byAdding: .day, value: 7, to: monday)!
+        }
+        return weeks
+    }
+
     /// Local midnight at the start of the day before `date`.
     func dayBefore(_ date: Date) -> Date {
         calendar.date(byAdding: .day, value: -1, to: startOfDay(date))!
@@ -118,6 +139,16 @@ nonisolated struct DayCalendar: Sendable {
     func weekday(of date: Date) -> Weekday {
         Weekday(rawValue: calendar.component(.weekday, from: date))!
     }
+}
+
+/// One row of the month view.
+nonisolated struct CalendarWeek: Identifiable {
+    /// The Danish week number.
+    let number: Int
+    /// Monday to Sunday; `nil` where the day belongs to another month.
+    let days: [Date?]
+
+    var id: Int { number }
 }
 
 /// Days of the week, using `Calendar`'s numbering (1 = Sunday … 7 = Saturday)
