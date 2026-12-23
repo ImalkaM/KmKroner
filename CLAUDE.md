@@ -17,7 +17,7 @@ Denmark, not one user.
 
 ## Stack
 - iOS 18 minimum deployment target
-- Swift 5
+- Swift 6 language mode
 - SwiftUI (no UIKit unless genuinely necessary — explain why if so)
 - SwiftData for persistence (no Core Data, no third-party DB)
 - No external dependencies unless there's a strong reason — prefer
