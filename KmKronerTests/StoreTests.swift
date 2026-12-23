@@ -139,9 +139,23 @@ struct StoreTests {
             Issue.record("Expected a new trip"); return
         }
 
-        try stores.trips.setTripCount(3, for: trip)
+        try stores.trips.setTripCount(3, note: "Split shift", for: trip)
 
         #expect(trip.bridgePassages == 0)
+    }
+
+    @Test func extraTripsWithoutANoteAreRefused() throws {
+        let esmark = try makeWorkplace(bridge: .storebaelt)
+        guard case .created(let trip) = try stores.trips.logTrip(workplace: esmark, on: .now) else {
+            Issue.record("Expected a new trip"); return
+        }
+
+        #expect(throws: TripStore.TripError.missingNote) {
+            try stores.trips.setTripCount(2, note: "  ", for: trip)
+        }
+
+        #expect(trip.tripCount == 1)
+        #expect(trip.bridgePassages == 2)
     }
 
     @Test(arguments: [(1, 2), (2, 4), (3, 6), (5, 6)])
@@ -151,7 +165,7 @@ struct StoreTests {
             Issue.record("Expected a new trip"); return
         }
 
-        try stores.trips.setTripCount(count, for: trip)
+        try stores.trips.setTripCount(count, note: "Split shift", for: trip)
 
         #expect(trip.tripCount == min(count, 3))
         #expect(trip.bridgePassages == crossings)

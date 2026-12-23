@@ -26,6 +26,12 @@ final class TripStore {
         var skipped: Int
     }
 
+    enum TripError: LocalizedError {
+        case missingNote
+
+        var errorDescription: String? { String(localized: "Write a note about why there were extra trips.") }
+    }
+
     private let context: ModelContext
 
     /// The last trip logged on Today, for Undo. Cleared by `undoLastLog`.
@@ -86,8 +92,12 @@ final class TripStore {
     // MARK: Editing
 
     /// Sets the round trips that day (1–3) and resets bridge crossings to
-    /// there and back for each, so the two can't drift apart.
-    func setTripCount(_ count: Int, for trip: Trip) throws {
+    /// there and back for each, so the two can't drift apart. More than one
+    /// needs a note, because extra trips only count with a real reason.
+    func setTripCount(_ count: Int, note: String, for trip: Trip) throws {
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if count > 1 && note.isEmpty { throw TripError.missingNote }
+        trip.note = note.isEmpty ? nil : note
         trip.tripCount = min(max(count, 1), 3)
         trip.bridgePassages = trip.bridge == nil ? 0 : 2 * trip.tripCount
         try context.save()

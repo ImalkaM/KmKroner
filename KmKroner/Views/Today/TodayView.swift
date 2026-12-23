@@ -15,6 +15,8 @@ struct TodayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var today = DayCalendar.copenhagen.dayKey(.now)
     @State private var isAdding = false
+    /// Set while asking why there were extra trips.
+    @State private var extraTrips: ExtraTrips?
     /// The trip the Undo message is about.
     @State private var justLogged: Trip?
     @State private var errorMessage: String?
@@ -40,7 +42,7 @@ struct TodayView: View {
                             trip: trip,
                             onLog: { log(workplace) },
                             onSetTripCount: { count in
-                                if let trip { save { try trips.setTripCount(count, for: trip) } }
+                                if let trip { setTripCount(count, for: trip) }
                             },
                             onSetReimbursed: { reimbursed in
                                 if let trip {
@@ -91,6 +93,7 @@ struct TodayView: View {
             .sheet(isPresented: $isAdding) {
                 WorkplaceFormView(model: WorkplaceFormViewModel(store: store, homes: homes))
             }
+            .sheet(item: $extraTrips) { ExtraTripsView(extraTrips: $0) }
             .navigationTitle("Today")
             .saveErrorAlert($errorMessage)
         }
@@ -106,6 +109,14 @@ struct TodayView: View {
             if case .created(let trip) = try trips.logTrip(workplace: workplace, on: .now) {
                 justLogged = trip
             }
+        }
+    }
+
+    private func setTripCount(_ count: Int, for trip: Trip) {
+        if count > 1 {
+            extraTrips = ExtraTrips(trip: trip, count: count)
+        } else {
+            save { try trips.setTripCount(count, note: trip.note ?? "", for: trip) }
         }
     }
 
