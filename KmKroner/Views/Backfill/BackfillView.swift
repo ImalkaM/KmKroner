@@ -36,6 +36,9 @@ struct BackfillView: View {
                 // Danish days, even when the phone is set to another time zone.
                 .environment(\.timeZone, DayCalendar.copenhagen.calendar.timeZone)
                 .environment(\.calendar, DayCalendar.copenhagen.calendar)
+                Section("Weekdays") {
+                    WeekdayPicker(selection: $model.weekdays)
+                }
                 if let workplace = model.workplace, let preview = model.preview {
                     Section {
                         LabeledContent("Days to add", value: preview.inserted, format: .number)
