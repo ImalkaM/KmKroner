@@ -50,11 +50,19 @@ struct TripEditor: View {
         }
         // Closing the sheet while still typing.
         .onDisappear { saveKm() }
-        Stepper(
-            "Round trips: \(trip.tripCount)",
-            value: Binding(get: { trip.tripCount }, set: { onSetTripCount($0) }),
-            in: 1...3
-        )
+        HStack {
+            Text("Round trips: \(trip.tripCount)")
+            ExtraTripsInfoButton()
+                .labelStyle(.iconOnly)
+            Spacer()
+            // The hidden label is still read by VoiceOver.
+            Stepper(
+                "Round trips: \(trip.tripCount)",
+                value: Binding(get: { trip.tripCount }, set: { onSetTripCount($0) }),
+                in: 1...3
+            )
+            .labelsHidden()
+        }
         Toggle("Employer pays for the driving", isOn: $trip.reimbursed)
             .onChange(of: trip.reimbursed) { onSave() }
         if trip.tripCount > 1 {

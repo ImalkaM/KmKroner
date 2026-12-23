@@ -38,6 +38,9 @@ struct ExtraTripsView: View {
                 } footer: {
                     Text("Extra trips need a reason, in case SKAT asks.")
                 }
+                Section {
+                    ExtraTripsInfoButton()
+                }
             }
             .navigationTitle(extraTrips.trip.workplace?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
