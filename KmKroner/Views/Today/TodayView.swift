@@ -27,9 +27,13 @@ struct TodayView: View {
             ScrollView {
                 VStack {
                     ForEach(active) { workplace in
-                        LogButton(workplace: workplace, isLogged: isLogged(workplace)) {
-                            log(workplace)
-                        }
+                        let trip = todaysTrip(for: workplace)
+                        LogButton(
+                            workplace: workplace,
+                            trip: trip,
+                            onLog: { log(workplace) },
+                            onRemove: { if let trip { remove(trip) } }
+                        )
                     }
                 }
                 // Without this, an empty list has no width and squeezes the overlay.
@@ -79,8 +83,8 @@ struct TodayView: View {
         }
     }
 
-    private func isLogged(_ workplace: Workplace) -> Bool {
-        (workplace.trips ?? []).contains { $0.dayKey == today }
+    private func todaysTrip(for workplace: Workplace) -> Trip? {
+        (workplace.trips ?? []).first { $0.dayKey == today }
     }
 
     private func log(_ workplace: Workplace) {
@@ -95,6 +99,12 @@ struct TodayView: View {
     private func undo() {
         justLogged = nil
         save { try trips.undoLastLog() }
+    }
+
+    private func remove(_ trip: Trip) {
+        // The Undo message may be about this trip.
+        justLogged = nil
+        save { try trips.delete(trip) }
     }
 
     private func save(_ change: () throws -> Void) {
