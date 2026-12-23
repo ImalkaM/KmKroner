@@ -5,23 +5,14 @@
 
 import Observation
 
-/// App-wide UI state shared through the SwiftUI environment.
-///
-/// It uses `@Observable` (Observation framework) instead of `ObservableObject`:
-/// SwiftUI then tracks exactly which properties a view reads, and only
-/// re-renders views that read a property that changed. No `@Published` needed.
-///
-/// No `@MainActor` annotation: the target sets `SWIFT_DEFAULT_ACTOR_ISOLATION
-/// = MainActor`, so types in the app are main-actor isolated by default.
+/// App-wide UI state, shared through the environment.
 @Observable
 final class AppModel {
-    /// The tab currently shown. Kept here, not in view `@State`, so other
-    /// parts of the app (e.g. a notification tap later) can switch tabs.
+    /// Kept here so other parts of the app can switch tabs, e.g. a notification.
     var selectedTab: AppTab = .today
 }
 
-/// The four top-level tabs. Title and icon live here so the tab bar is
-/// defined in one place.
+/// The tabs, with their titles and icons.
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case today
     case calendar
@@ -39,7 +30,7 @@ enum AppTab: String, Hashable, CaseIterable, Identifiable {
         }
     }
 
-    /// SF Symbol names. Placeholders until matched to the design.
+    /// SF Symbol names.
     var systemImage: String {
         switch self {
         case .today: "car"

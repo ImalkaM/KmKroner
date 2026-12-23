@@ -5,27 +5,16 @@
 
 import Foundation
 
-/// The single definition of "a day" for KmKroner.
-///
-/// A `Date` is an instant, not a day: which day it falls on depends on the
-/// calendar and time zone you ask. The deduction is counted per Danish day,
-/// so every part of the app should use this type instead of
-/// `Calendar.current` (which follows the phone's settings and changes when
-/// the user travels).
-///
-/// It's a struct holding a configured `Calendar`, rather than an extension on
-/// `Calendar`, so the rules (Gregorian, Europe/Copenhagen, Monday first) are
-/// fixed in one place and can't be skipped by accident.
-// nonisolated: the app defaults to MainActor, but this is pure value logic
-// that tests and background work must be able to call from any actor.
+/// Danish days, weeks and months. Use this instead of `Calendar.current`,
+/// which follows the phone's time zone and changes when the user travels.
+// nonisolated, so it can be called from any actor.
 nonisolated struct DayCalendar: Sendable {
     /// The calendar the whole app uses.
     static let copenhagen = DayCalendar()
 
     let calendar: Calendar
 
-    /// App code uses `DayCalendar.copenhagen`; the time zone parameter exists
-    /// so tests can prove results don't depend on the device's zone.
+    /// Only tests pass a time zone; the app uses `DayCalendar.copenhagen`.
     init(timeZone: TimeZone = TimeZone(identifier: "Europe/Copenhagen")!) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -40,11 +29,7 @@ nonisolated struct DayCalendar: Sendable {
         calendar.startOfDay(for: date)
     }
 
-    /// A stable string for the day, e.g. "2026-11-09". Useful for equality
-    /// checks and queries ("all trips on this day") without time-of-day noise.
-    ///
-    /// Built from date components instead of `DateFormatter`, which depends on
-    /// locale settings and is relatively expensive to create.
+    /// The day as text, e.g. "2026-11-09", for comparing days and for queries.
     func dayKey(_ date: Date) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
@@ -60,25 +45,17 @@ nonisolated struct DayCalendar: Sendable {
               let date = calendar.date(from: DateComponents(year: year, month: month, day: day))
         else { return nil }
 
-        // `Calendar` quietly rolls invalid dates over (Feb 30 → Mar 2), so
-        // check the result still has the key we were given.
+        // Calendar turns 30 Feb into 2 Mar, so check the day is still the same.
         return dayKey(date) == key ? date : nil
     }
 
-    /// The Danish income year (indkomstår) a date belongs to. It's the
-    /// calendar year, but in Copenhagen time: 1 Jan 00:30 in Copenhagen is
-    /// still 31 Dec in UTC.
+    /// The Danish income year (indkomstår): the calendar year in Copenhagen time.
     func incomeYear(of date: Date) -> Int {
         calendar.component(.year, from: date)
     }
 
-    /// Start-of-day dates for every day in `range` (both ends' days included)
-    /// that falls on one of `weekdays`.
-    ///
-    /// Steps with `calendar.date(byAdding: .day, ...)`, never `+ 86_400`
-    /// seconds: on daylight-saving days a Danish day is 23 or 25 hours long,
-    /// so adding fixed seconds drifts away from midnight and can skip or
-    /// repeat a day.
+    /// The start of every day in `range`, both ends included, that falls on one of `weekdays`.
+    // Adds days, not 24 hours: a day is 23 or 25 hours long when the clocks change.
     func days(in range: ClosedRange<Date>, weekdays: Set<Weekday>) -> [Date] {
         guard !weekdays.isEmpty else { return [] }
 
@@ -172,11 +149,7 @@ nonisolated struct DayCalendar: Sendable {
         calendar.component(.day, from: date)
     }
 
-    /// Whether `date` falls on a day after today. A later time today is not
-    /// in the future: trips are logged per day, so today is always loggable.
-    ///
-    /// `now` is a parameter so tests can pin "today" instead of depending on
-    /// the real clock.
+    /// Whether `date` is on a day after today. Later today is not in the future.
     func isFuture(_ date: Date, now: Date = .now) -> Bool {
         startOfDay(date) > startOfDay(now)
     }
@@ -197,9 +170,7 @@ nonisolated struct CalendarWeek: Identifiable {
     var id: Int { number }
 }
 
-/// Days of the week, using `Calendar`'s numbering (1 = Sunday … 7 = Saturday)
-/// so values convert directly. Named cases avoid off-by-one mistakes with the
-/// raw numbers.
+/// Days of the week, numbered like `Calendar`: 1 is Sunday.
 nonisolated enum Weekday: Int, CaseIterable, Sendable {
     case sunday = 1, monday, tuesday, wednesday, thursday, friday, saturday
 
