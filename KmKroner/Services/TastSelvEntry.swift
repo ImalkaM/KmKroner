@@ -20,25 +20,62 @@ nonisolated struct TastSelvRoute: Hashable, Sendable {
     /// More than one when the user drove straight from job to job.
     let workplaces: [TastSelvWorkplace]
     /// All round trips that day, so two trips of 18 km are 36.
-    let kmPerDay: Double
+    /// `nil` for triangular driving, where TastSelv fills in the km.
+    let kmPerDay: Double?
 
     /// "Esmark", or "Esmark + Norlax".
     var title: String { workplaces.map(\.name).joined(separator: " + ") }
 }
 
-/// One day's driving to one workplace.
+/// One day's driving to one workplace, or to several on a triangular day.
 nonisolated struct TripRecord: Sendable {
     /// The day as "2026-11-09".
     let dayKey: String
     let route: TastSelvRoute
     /// Round trips that day.
     let tripCount: Int
+    /// `nil` until the user has answered.
+    let wentHomeBetween: Bool?
     let reimbursed: Bool
-    let bridge: Bridge?
+    let bridges: Set<Bridge>
 
     /// Days the employer pays for don't count, because they give no deduction.
     func counts(in year: Int) -> Bool {
         !reimbursed && dayKey.hasPrefix("\(year)-")
+    }
+
+    /// Turns the records of each triangular day into one, so the day isn't
+    /// counted once per workplace.
+    static func joiningTriangularDays(_ records: [TripRecord]) -> [TripRecord] {
+        var result: [TripRecord] = []
+        for day in Dictionary(grouping: records, by: \.dayKey).values {
+            let isTriangular = day.count > 1
+                && day.allSatisfy { $0.wentHomeBetween == false && $0.tripCount == 1 }
+            if isTriangular {
+                result.append(joined(day))
+            } else {
+                result += day
+            }
+        }
+        return result
+    }
+
+    private static func joined(_ day: [TripRecord]) -> TripRecord {
+        let route = TastSelvRoute(
+            homeID: day[0].route.homeID,
+            homeAddress: day[0].route.homeAddress,
+            // Sorted, so the same workplaces always give the same route.
+            workplaces: day.flatMap(\.route.workplaces).sorted { $0.name < $1.name },
+            kmPerDay: nil
+        )
+        return TripRecord(
+            dayKey: day[0].dayKey,
+            route: route,
+            tripCount: 1,
+            wentHomeBetween: false,
+            reimbursed: false,
+            bridges: Set(day.flatMap(\.bridges))
+        )
     }
 }
 
@@ -70,11 +107,11 @@ nonisolated struct TastSelvEntry: Identifiable, Sendable {
     /// Expects one record per workplace per day, which `TripStore` ensures.
     static func entries(for records: [TripRecord], year: Int) -> [TastSelvEntry] {
         let counted = records.filter { $0.counts(in: year) }
-        let groups = Dictionary(grouping: counted, by: \.route)
+        let groups = Dictionary(grouping: TripRecord.joiningTriangularDays(counted), by: \.route)
         let entries = groups.map { route, records in
             var bridgeDays: [Bridge: Int] = [:]
             for record in records {
-                if let bridge = record.bridge {
+                for bridge in record.bridges {
                     bridgeDays[bridge, default: 0] += 1
                 }
             }
@@ -91,7 +128,7 @@ nonisolated struct TastSelvEntry: Identifiable, Sendable {
             if first.firstDay != second.firstDay {
                 return first.firstDay < second.firstDay
             }
-            return first.route.kmPerDay < second.route.kmPerDay
+            return (first.route.kmPerDay ?? 0) < (second.route.kmPerDay ?? 0)
         }
     }
 }

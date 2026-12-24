@@ -104,6 +104,34 @@ struct TastSelvEntryTests {
         #expect(entries.map(\.bridgeDays) == [[.storebaelt: 1]])
     }
 
+    @Test func aTriangularDayIsOneEntryWithAllWorkplaces() {
+        let entries = TastSelvEntry.entries(for: [
+            // Went home in between: one day for each workplace.
+            record("2026-03-02", workplace: "Esmark", wentHomeBetween: true),
+            record("2026-03-02", workplace: "Norlax", wentHomeBetween: true),
+            // Straight from job to job, logged in a different order each day.
+            record("2026-03-03", workplace: "Esmark", wentHomeBetween: false, bridge: .storebaelt),
+            record("2026-03-03", workplace: "Norlax", wentHomeBetween: false, bridge: .storebaelt),
+            record("2026-03-04", workplace: "Norlax", wentHomeBetween: false),
+            record("2026-03-04", workplace: "Esmark", wentHomeBetween: false),
+        ], year: 2026)
+
+        #expect(entries.map(\.route.title) == ["Esmark", "Esmark + Norlax", "Norlax"])
+        #expect(entries.map(\.dayKeys) == [["2026-03-02"], ["2026-03-03", "2026-03-04"], ["2026-03-02"]])
+        #expect(entries.map(\.route.kmPerDay) == [42.6, nil, 42.6])
+        #expect(entries.map(\.bridgeDays) == [[:], [.storebaelt: 1], [:]])
+    }
+
+    /// Until the user has answered for every workplace, nothing is joined.
+    @Test func anUnansweredDayStaysSeparate() {
+        let entries = TastSelvEntry.entries(for: [
+            record("2026-03-02", workplace: "Esmark", wentHomeBetween: false),
+            record("2026-03-02", workplace: "Norlax"),
+        ], year: 2026)
+
+        #expect(entries.map(\.route.title) == ["Esmark", "Norlax"])
+    }
+
     @Test func listsTheDaysToReview() {
         let days = ReviewDay.days(for: [
             record("2026-03-04", workplace: "Wolt", tripCount: 2),
@@ -113,10 +141,13 @@ struct TastSelvEntryTests {
             // The employer pays for one of the two, so only one counts.
             record("2026-03-05", workplace: "Esmark"),
             record("2026-03-05", workplace: "Norlax", reimbursed: true),
+            record("2026-03-06", workplace: "Esmark", wentHomeBetween: false),
+            record("2026-03-06", workplace: "Norlax", wentHomeBetween: false),
         ], year: 2026)
 
         #expect(days.map(\.dayKey) == ["2026-03-02", "2026-03-04"])
         #expect(days.map(\.workplaceNames) == [["Esmark", "Norlax"], ["Wolt"]])
+        #expect(days.map(\.needsAnswer) == [true, false])
         #expect(days.map(\.hasExtraRoundTrips) == [false, true])
     }
 
@@ -127,6 +158,7 @@ struct TastSelvEntryTests {
         home: UUID? = aarhus,
         km: Double = 42.6,
         tripCount: Int = 1,
+        wentHomeBetween: Bool? = nil,
         reimbursed: Bool = false,
         bridge: Bridge? = nil
     ) -> TripRecord {
@@ -137,7 +169,12 @@ struct TastSelvEntryTests {
             kmPerDay: km
         )
         return TripRecord(
-            dayKey: dayKey, route: route, tripCount: tripCount, reimbursed: reimbursed, bridge: bridge
+            dayKey: dayKey,
+            route: route,
+            tripCount: tripCount,
+            wentHomeBetween: wentHomeBetween,
+            reimbursed: reimbursed,
+            bridges: bridge.map { [$0] } ?? []
         )
     }
 }

@@ -11,12 +11,12 @@ nonisolated struct ReviewDay: Identifiable, Sendable {
     let dayKey: String
     /// Every workplace driven to that day, by name.
     let workplaceNames: [String]
+    /// Several workplaces, and not yet answered if the user went home in between.
+    let needsAnswer: Bool
     /// More than one round trip to the same workplace.
     let hasExtraRoundTrips: Bool
 
     var id: String { dayKey }
-    /// Triangular driving if the user didn't go home in between.
-    var hasSeveralWorkplaces: Bool { workplaceNames.count > 1 }
 
     /// The days to check in one income year, oldest first.
     static func days(for records: [TripRecord], year: Int) -> [ReviewDay] {
@@ -26,11 +26,12 @@ nonisolated struct ReviewDay: Identifiable, Sendable {
             ReviewDay(
                 dayKey: dayKey,
                 workplaceNames: records.map(\.route.title).sorted(),
+                needsAnswer: records.count > 1 && records.contains { $0.wentHomeBetween == nil },
                 hasExtraRoundTrips: records.contains { $0.tripCount > 1 }
             )
         }
         return days
-            .filter { $0.hasSeveralWorkplaces || $0.hasExtraRoundTrips }
+            .filter { $0.needsAnswer || $0.hasExtraRoundTrips }
             .sorted { $0.dayKey < $1.dayKey }
     }
 }

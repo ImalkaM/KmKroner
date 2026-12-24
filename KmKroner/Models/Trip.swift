@@ -116,8 +116,9 @@ extension SchemaV1 {
                 dayKey: dayKey,
                 route: route,
                 tripCount: tripCount,
+                wentHomeBetween: wentHomeBetween,
                 reimbursed: reimbursed,
-                bridge: bridge
+                bridges: bridge.map { [$0] } ?? []
             )
         }
     }
