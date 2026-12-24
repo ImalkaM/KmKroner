@@ -3,22 +3,44 @@
 //  KmKroner
 //
 
+import SwiftData
 import SwiftUI
 
-/// Placeholder for the yearly kørselsfradrag summary.
+/// The year's driving, as the numbers TastSelv asks for.
 struct SummaryView: View {
+    @State private var model = SummaryViewModel()
+    @Query private var trips: [Trip]
+    @Query private var homes: [HomeAddress]
+
     var body: some View {
+        // As text, because a number would be shown as "2.026".
+        let year = String(model.year)
+        let dayCount = model.dayCount(trips)
         NavigationStack {
-            ContentUnavailableView(
-                "No deduction yet",
-                systemImage: "chart.bar",
-                description: Text("Your yearly kørselsfradrag will be calculated here.")
-            )
-            .navigationTitle("Summary")
+            List {
+                if dayCount > 0 {
+                    SummaryHeadline(
+                        dayCount: dayCount,
+                        entryCount: model.entries(trips, homes: homes).count
+                    )
+                }
+            }
+            .overlay {
+                if dayCount == 0 {
+                    ContentUnavailableView(
+                        "No days logged in \(year)",
+                        systemImage: "car",
+                        description: Text("Log the days you drive to work, and the numbers for TastSelv show up here.")
+                    )
+                }
+            }
+            .navigationTitle("Summary \(year)")
         }
     }
 }
 
-#Preview {
+#if DEBUG
+#Preview(traits: .sampleData) {
     SummaryView()
 }
+#endif
