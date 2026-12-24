@@ -42,8 +42,7 @@ nonisolated struct TripRecord: Sendable {
         let route = TastSelvRoute(
             homeID: day[0].route.homeID,
             homeAddress: day[0].route.homeAddress,
-            // Sorted, so the same workplaces always give the same route.
-            workplaces: day.flatMap(\.route.workplaces).sorted { $0.name < $1.name },
+            workplaces: day.flatMap(\.route.workplaces).sorted(by: isBefore),
             kmPerDay: nil
         )
         return TripRecord(
@@ -54,5 +53,13 @@ nonisolated struct TripRecord: Sendable {
             reimbursed: false,
             bridges: Set(day.flatMap(\.bridges))
         )
+    }
+
+    /// A fixed order, so the same workplaces always give the same route.
+    /// Two workplaces can have the same name, and even the same address.
+    private static func isBefore(_ first: TastSelvWorkplace, _ second: TastSelvWorkplace) -> Bool {
+        if first.name != second.name { return first.name < second.name }
+        if first.address != second.address { return first.address < second.address }
+        return (first.id?.uuidString ?? "") < (second.id?.uuidString ?? "")
     }
 }

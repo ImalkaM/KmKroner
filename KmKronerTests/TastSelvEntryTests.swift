@@ -122,6 +122,17 @@ struct TastSelvEntryTests {
         #expect(entries.map(\.bridgeDays) == [[:], [.storebaelt: 1], [:]])
     }
 
+    @Test func workplacesWithTheSameNameStillShareOneEntry() {
+        let entries = TastSelvEntry.entries(for: [
+            record("2026-03-03", workplace: "Netto", address: "Aarhus", wentHomeBetween: false),
+            record("2026-03-03", workplace: "Netto", address: "Odense", wentHomeBetween: false),
+            record("2026-03-04", workplace: "Netto", address: "Odense", wentHomeBetween: false),
+            record("2026-03-04", workplace: "Netto", address: "Aarhus", wentHomeBetween: false),
+        ], year: 2026)
+
+        #expect(entries.map(\.dayCount) == [2])
+    }
+
     /// Until the user has answered for every workplace, nothing is joined.
     @Test func anUnansweredDayStaysSeparate() {
         let entries = TastSelvEntry.entries(for: [
@@ -155,6 +166,7 @@ struct TastSelvEntryTests {
     private func record(
         _ dayKey: String,
         workplace: String = "Esmark",
+        address: String = "",
         home: UUID? = aarhus,
         km: Double = 42.6,
         tripCount: Int = 1,
@@ -165,7 +177,7 @@ struct TastSelvEntryTests {
         let route = TastSelvRoute(
             homeID: home,
             homeAddress: "",
-            workplaces: [TastSelvWorkplace(id: nil, name: workplace, address: "")],
+            workplaces: [TastSelvWorkplace(id: nil, name: workplace, address: address)],
             kmPerDay: km
         )
         return TripRecord(
