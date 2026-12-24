@@ -15,13 +15,14 @@ struct SummaryView: View {
     var body: some View {
         let years = model.years(trips)
         let dayCount = model.dayCount(trips)
+        let entries = model.entries(trips, homes: homes)
         NavigationStack {
             List {
                 if dayCount > 0 {
-                    SummaryHeadline(
-                        dayCount: dayCount,
-                        entryCount: model.entries(trips, homes: homes).count
-                    )
+                    SummaryHeadline(dayCount: dayCount, entryCount: entries.count)
+                }
+                ForEach(entries) { entry in
+                    EntryCard(entry: entry)
                 }
             }
             .overlay {
