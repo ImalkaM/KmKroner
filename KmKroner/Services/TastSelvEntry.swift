@@ -22,8 +22,15 @@ nonisolated struct TripRecord: Sendable {
     /// The day as "2026-11-09".
     let dayKey: String
     let route: TastSelvRoute
+    /// Round trips that day.
+    let tripCount: Int
     let reimbursed: Bool
     let bridge: Bridge?
+
+    /// Days the employer pays for don't count, because they give no deduction.
+    func counts(in year: Int) -> Bool {
+        !reimbursed && dayKey.hasPrefix("\(year)-")
+    }
 }
 
 /// One deduction to type into TastSelv: the period, days per month and km per day.
@@ -51,10 +58,9 @@ nonisolated struct TastSelvEntry: Identifiable, Sendable {
     }
 
     /// The entries for one income year, by workplace name and then first day.
-    /// Days the employer pays for are left out, because they give no deduction.
     /// Expects one record per workplace per day, which `TripStore` ensures.
     static func entries(for records: [TripRecord], year: Int) -> [TastSelvEntry] {
-        let counted = records.filter { !$0.reimbursed && $0.dayKey.hasPrefix("\(year)-") }
+        let counted = records.filter { $0.counts(in: year) }
         let groups = Dictionary(grouping: counted, by: \.route)
         let entries = groups.map { route, records in
             var bridgeDays: [Bridge: Int] = [:]

@@ -106,7 +106,13 @@ extension SchemaV1 {
                 workplaceAddress: workplace?.formattedAddress ?? "",
                 kmPerDay: totalKm
             )
-            return TripRecord(dayKey: dayKey, route: route, reimbursed: reimbursed, bridge: bridge)
+            return TripRecord(
+                dayKey: dayKey,
+                route: route,
+                tripCount: tripCount,
+                reimbursed: reimbursed,
+                bridge: bridge
+            )
         }
     }
 }

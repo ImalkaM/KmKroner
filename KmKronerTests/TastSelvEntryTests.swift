@@ -7,11 +7,10 @@ import Foundation
 import Testing
 @testable import KmKroner
 
-struct TastSelvEntryTests {
-    let aarhus = UUID()
-    let odense = UUID()
-    let esmark = UUID()
+private let aarhus = UUID()
+private let odense = UUID()
 
+struct TastSelvEntryTests {
     @Test func aNewKmStartsANewEntry() {
         let entries = TastSelvEntry.entries(for: [
             record("2026-08-03", km: 50),
@@ -83,10 +82,10 @@ struct TastSelvEntryTests {
 
     @Test func countsTheDaysOverEachBridge() {
         let entries = TastSelvEntry.entries(for: [
-            record("2026-01-05", home: aarhus, bridge: .storebaelt),
-            record("2026-01-06", home: aarhus, bridge: .storebaelt),
-            record("2026-01-07", home: aarhus, bridge: .oresund),
-            record("2026-01-08", home: aarhus),
+            record("2026-01-05", bridge: .storebaelt),
+            record("2026-01-06", bridge: .storebaelt),
+            record("2026-01-07", bridge: .oresund),
+            record("2026-01-08"),
         ], year: 2026)
 
         #expect(entries.map(\.bridgeDays) == [[.storebaelt: 2, .oresund: 1]])
@@ -105,22 +104,42 @@ struct TastSelvEntryTests {
         #expect(entries.map(\.bridgeDays) == [[.storebaelt: 1]])
     }
 
-    /// A day at Esmark. Without `home`, the user lives in Aarhus.
-    private func record(_ dayKey: String, km: Double = 42.6, reimbursed: Bool = false) -> TripRecord {
-        record(dayKey, home: aarhus, km: km, reimbursed: reimbursed)
+    @Test func listsTheDaysToReview() {
+        let days = ReviewDay.days(for: [
+            record("2026-03-04", workplace: "Wolt", tripCount: 2),
+            record("2026-03-02", workplace: "Norlax"),
+            record("2026-03-02", workplace: "Esmark"),
+            record("2026-03-03"),
+            // The employer pays for one of the two, so only one counts.
+            record("2026-03-05", workplace: "Esmark"),
+            record("2026-03-05", workplace: "Norlax", reimbursed: true),
+        ], year: 2026)
+
+        #expect(days.map(\.dayKey) == ["2026-03-02", "2026-03-04"])
+        #expect(days.map(\.workplaceNames) == [["Esmark", "Norlax"], ["Wolt"]])
+        #expect(days.map(\.hasExtraRoundTrips) == [false, true])
     }
 
+    /// One day of driving. Tests only name the values they care about.
     private func record(
-        _ dayKey: String, home: UUID?, km: Double = 42.6, reimbursed: Bool = false, bridge: Bridge? = nil
+        _ dayKey: String,
+        workplace: String = "Esmark",
+        home: UUID? = aarhus,
+        km: Double = 42.6,
+        tripCount: Int = 1,
+        reimbursed: Bool = false,
+        bridge: Bridge? = nil
     ) -> TripRecord {
         let route = TastSelvRoute(
             homeID: home,
             homeAddress: "",
-            workplaceID: esmark,
-            workplaceName: "Esmark",
+            workplaceID: nil,
+            workplaceName: workplace,
             workplaceAddress: "",
             kmPerDay: km
         )
-        return TripRecord(dayKey: dayKey, route: route, reimbursed: reimbursed, bridge: bridge)
+        return TripRecord(
+            dayKey: dayKey, route: route, tripCount: tripCount, reimbursed: reimbursed, bridge: bridge
+        )
     }
 }
