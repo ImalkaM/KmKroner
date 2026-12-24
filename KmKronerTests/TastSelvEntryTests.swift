@@ -81,15 +81,28 @@ struct TastSelvEntryTests {
         #expect(homes == ["Aarhus", "Odense", ""])
     }
 
+    @Test func countsTheDaysOverEachBridge() {
+        let entries = TastSelvEntry.entries(for: [
+            record("2026-01-05", home: aarhus, bridge: .storebaelt),
+            record("2026-01-06", home: aarhus, bridge: .storebaelt),
+            record("2026-01-07", home: aarhus, bridge: .oresund),
+            record("2026-01-08", home: aarhus),
+        ], year: 2026)
+
+        #expect(entries.map(\.bridgeDays) == [[.storebaelt: 2, .oresund: 1]])
+        #expect(entries.map(\.dayCount) == [4])
+    }
+
     @MainActor
     @Test func twoRoundTripsAreOneDayWithDoubleKm() throws {
         let day = try #require(DayCalendar.copenhagen.date(fromDayKey: "2026-03-02"))
-        let trip = Trip(day: day, workplace: Workplace(name: "Wolt", roundTripKm: 18), tripCount: 2)
+        let trip = Trip(day: day, workplace: Workplace(name: "Wolt", roundTripKm: 18, bridge: .storebaelt), tripCount: 2)
 
         let entries = TastSelvEntry.entries(for: [trip.tripRecord(homes: [])], year: 2026)
 
         #expect(entries.map(\.dayCount) == [1])
         #expect(entries.map(\.route.kmPerDay) == [36])
+        #expect(entries.map(\.bridgeDays) == [[.storebaelt: 1]])
     }
 
     /// A day at Esmark. Without `home`, the user lives in Aarhus.
@@ -97,7 +110,9 @@ struct TastSelvEntryTests {
         record(dayKey, home: aarhus, km: km, reimbursed: reimbursed)
     }
 
-    private func record(_ dayKey: String, home: UUID?, km: Double = 42.6, reimbursed: Bool = false) -> TripRecord {
+    private func record(
+        _ dayKey: String, home: UUID?, km: Double = 42.6, reimbursed: Bool = false, bridge: Bridge? = nil
+    ) -> TripRecord {
         let route = TastSelvRoute(
             homeID: home,
             homeAddress: "",
@@ -106,6 +121,6 @@ struct TastSelvEntryTests {
             workplaceAddress: "",
             kmPerDay: km
         )
-        return TripRecord(dayKey: dayKey, route: route, reimbursed: reimbursed)
+        return TripRecord(dayKey: dayKey, route: route, reimbursed: reimbursed, bridge: bridge)
     }
 }

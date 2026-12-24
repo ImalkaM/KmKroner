@@ -35,7 +35,7 @@ extension SchemaV1 {
         var reimbursed: Bool = false
         /// Raw storage for `bridge`, snapshotted from the workplace like the km.
         var bridgeRaw: String?
-        /// Toll-bridge crossings that day, reported to SKAT per crossing.
+        /// Toll-bridge crossings that day.
         var bridgePassages: Int = 0
         var note: String?
         /// A `CreatedVia` as text.
@@ -106,7 +106,7 @@ extension SchemaV1 {
                 workplaceAddress: workplace?.formattedAddress ?? "",
                 kmPerDay: totalKm
             )
-            return TripRecord(dayKey: dayKey, route: route, reimbursed: reimbursed)
+            return TripRecord(dayKey: dayKey, route: route, reimbursed: reimbursed, bridge: bridge)
         }
     }
 }

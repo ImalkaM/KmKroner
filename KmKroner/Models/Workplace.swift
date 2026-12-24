@@ -13,7 +13,7 @@ enum DistanceSource: String {
 }
 
 /// A toll bridge that SKAT gives a separate bridge deduction for.
-enum Bridge: String, CaseIterable {
+nonisolated enum Bridge: String, CaseIterable {
     case storebaelt, oresund
 
     /// The name on the road signs, the same in every language.

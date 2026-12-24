@@ -23,6 +23,7 @@ nonisolated struct TripRecord: Sendable {
     let dayKey: String
     let route: TastSelvRoute
     let reimbursed: Bool
+    let bridge: Bridge?
 }
 
 /// One deduction to type into TastSelv: the period, days per month and km per day.
@@ -30,6 +31,8 @@ nonisolated struct TastSelvEntry: Identifiable, Sendable {
     let route: TastSelvRoute
     /// Every day driven, oldest first. Never empty.
     let dayKeys: [String]
+    /// Days driven over each toll bridge. TastSelv asks for days, not crossings.
+    let bridgeDays: [Bridge: Int]
 
     var id: TastSelvRoute { route }
     var firstDay: String { dayKeys[0] }
@@ -54,7 +57,17 @@ nonisolated struct TastSelvEntry: Identifiable, Sendable {
         let counted = records.filter { !$0.reimbursed && $0.dayKey.hasPrefix("\(year)-") }
         let groups = Dictionary(grouping: counted, by: \.route)
         let entries = groups.map { route, records in
-            TastSelvEntry(route: route, dayKeys: records.map(\.dayKey).sorted())
+            var bridgeDays: [Bridge: Int] = [:]
+            for record in records {
+                if let bridge = record.bridge {
+                    bridgeDays[bridge, default: 0] += 1
+                }
+            }
+            return TastSelvEntry(
+                route: route,
+                dayKeys: records.map(\.dayKey).sorted(),
+                bridgeDays: bridgeDays
+            )
         }
         return entries.sorted { first, second in
             if first.route.workplaceName != second.route.workplaceName {
