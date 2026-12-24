@@ -8,6 +8,7 @@ import SwiftUI
 /// The app's root: a tab bar with one `NavigationStack` per tab.
 struct RootTabView: View {
     @Environment(AppModel.self) private var appModel
+    @Environment(TripStore.self) private var trips
 
     var body: some View {
         // Needed for the $ below; @Environment alone gives no bindings.
@@ -25,7 +26,7 @@ struct RootTabView: View {
     @ViewBuilder
     private func content(for tab: AppTab) -> some View {
         switch tab {
-        case .today: TodayView()
+        case .today: TodayView(model: TodayViewModel(store: trips))
         case .calendar: CalendarView()
         case .summary: SummaryView()
         case .settings: SettingsView()

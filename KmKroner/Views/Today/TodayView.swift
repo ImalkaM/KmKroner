@@ -8,18 +8,12 @@ import SwiftUI
 
 /// One tap logs today's drive to a workplace.
 struct TodayView: View {
+    @State var model: TodayViewModel
     @Query(sort: \Workplace.name) private var workplaces: [Workplace]
-    @Environment(TripStore.self) private var trips
     @Environment(WorkplaceStore.self) private var store
     @Environment(HomeStore.self) private var homes
     @Environment(\.scenePhase) private var scenePhase
-    @State private var model = TodayViewModel()
     @State private var isAdding = false
-    /// Set while asking why there were extra trips.
-    @State private var extraTrips: ExtraTrips?
-    /// The trip the Undo message is about.
-    @State private var justLogged: Trip?
-    @State private var errorMessage: String?
 
     var body: some View {
         let active = model.active(workplaces)
@@ -33,17 +27,14 @@ struct TodayView: View {
                         LogButton(
                             workplace: workplace,
                             trip: trip,
-                            onLog: { log(workplace) },
+                            onLog: { model.log(workplace) },
                             onSetTripCount: { count in
-                                if let trip { setTripCount(count, for: trip) }
+                                if let trip { model.setTripCount(count, for: trip) }
                             },
                             onSetReimbursed: { reimbursed in
-                                if let trip {
-                                    trip.reimbursed = reimbursed
-                                    save { try trips.save() }
-                                }
+                                if let trip { model.setReimbursed(reimbursed, for: trip) }
                             },
-                            onRemove: { if let trip { remove(trip) } }
+                            onRemove: { if let trip { model.remove(trip) } }
                         )
                     }
                 }
@@ -65,16 +56,16 @@ struct TodayView: View {
             }
             .overlay(alignment: .bottom) {
                 // Without a context, the trip was removed in the calendar.
-                if let justLogged, justLogged.modelContext != nil {
-                    UndoMessage(text: "Logged \(justLogged.workplace?.name ?? "")", onUndo: undo)
+                if let justLogged = model.justLogged, justLogged.modelContext != nil {
+                    UndoMessage(text: "Logged \(justLogged.workplace?.name ?? "")", onUndo: model.undo)
                 }
             }
-            .animation(.default, value: justLogged)
-            .sensoryFeedback(.success, trigger: justLogged) { _, new in new != nil }
+            .animation(.default, value: model.justLogged)
+            .sensoryFeedback(.success, trigger: model.justLogged) { _, new in new != nil }
             // Starts over for each new trip.
-            .task(id: justLogged) {
+            .task(id: model.justLogged) {
                 try? await Task.sleep(for: .seconds(5))
-                if !Task.isCancelled { justLogged = nil }
+                if !Task.isCancelled { model.hideUndo() }
             }
             // Runs again when the app is reopened, so a new day starts unlogged.
             .task(id: scenePhase) {
@@ -86,51 +77,17 @@ struct TodayView: View {
             .sheet(isPresented: $isAdding) {
                 WorkplaceFormView(model: WorkplaceFormViewModel(store: store, homes: homes))
             }
-            .sheet(item: $extraTrips) { ExtraTripsView(extraTrips: $0) }
+            .sheet(item: $model.extraTrips) { ExtraTripsView(extraTrips: $0) }
             .navigationTitle("Today")
-            .saveErrorAlert($errorMessage)
-        }
-    }
-
-    private func log(_ workplace: Workplace) {
-        save {
-            // Does nothing if today is already logged.
-            if case .created(let trip) = try trips.logTrip(workplace: workplace, on: .now) {
-                justLogged = trip
-            }
-        }
-    }
-
-    private func setTripCount(_ count: Int, for trip: Trip) {
-        if count > 1 {
-            extraTrips = ExtraTrips(trip: trip, count: count)
-        } else {
-            save { try trips.setTripCount(count, note: trip.note ?? "", for: trip) }
-        }
-    }
-
-    private func undo() {
-        justLogged = nil
-        save { try trips.undoLastLog() }
-    }
-
-    private func remove(_ trip: Trip) {
-        // The Undo message may be about this trip.
-        justLogged = nil
-        save { try trips.delete(trip) }
-    }
-
-    private func save(_ change: () throws -> Void) {
-        do {
-            try change()
-        } catch {
-            errorMessage = error.localizedDescription
+            .saveErrorAlert($model.errorMessage)
         }
     }
 }
 
 #if DEBUG
 #Preview(traits: .sampleData) {
-    TodayView()
+    // Creates TodayView with its model.
+    RootTabView()
+        .environment(AppModel())
 }
 #endif

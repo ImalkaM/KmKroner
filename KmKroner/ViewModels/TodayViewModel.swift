@@ -6,15 +6,22 @@
 import Foundation
 import Observation
 
-/// Which day the Today tab shows, and what's logged on it.
+/// What the Today tab shows, and what its buttons do.
 @Observable
 final class TodayViewModel {
     /// The start of the current Danish day.
     private(set) var today: Date
+    /// The trip the Undo message is about.
+    private(set) var justLogged: Trip?
+    /// Set while asking why there were extra trips.
+    var extraTrips: ExtraTrips?
+    var errorMessage: String?
 
+    private let store: TripStore
     private let calendar = DayCalendar.copenhagen
 
-    init() {
+    init(store: TripStore) {
+        self.store = store
         today = calendar.startOfDay(.now)
     }
 
@@ -32,5 +39,51 @@ final class TodayViewModel {
     func todaysTrip(for workplace: Workplace) -> Trip? {
         let todayKey = calendar.dayKey(today)
         return (workplace.trips ?? []).first { $0.dayKey == todayKey }
+    }
+
+    func log(_ workplace: Workplace) {
+        save {
+            // Does nothing if today is already logged.
+            if case .created(let trip) = try store.logTrip(workplace: workplace, on: .now) {
+                justLogged = trip
+            }
+        }
+    }
+
+    func undo() {
+        justLogged = nil
+        save { try store.undoLastLog() }
+    }
+
+    func hideUndo() {
+        justLogged = nil
+    }
+
+    func remove(_ trip: Trip) {
+        // The Undo message may be about this trip.
+        justLogged = nil
+        save { try store.delete(trip) }
+    }
+
+    /// More than one round trip needs a reason first.
+    func setTripCount(_ count: Int, for trip: Trip) {
+        if count > 1 {
+            extraTrips = ExtraTrips(trip: trip, count: count)
+        } else {
+            save { try store.setTripCount(count, note: trip.note ?? "", for: trip) }
+        }
+    }
+
+    func setReimbursed(_ reimbursed: Bool, for trip: Trip) {
+        trip.reimbursed = reimbursed
+        save { try store.save() }
+    }
+
+    private func save(_ change: () throws -> Void) {
+        do {
+            try change()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 }
