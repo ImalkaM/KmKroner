@@ -41,6 +41,11 @@ final class TodayViewModel {
         return (workplace.trips ?? []).first { $0.dayKey == todayKey }
     }
 
+    /// Also at archived workplaces, since those trips count too.
+    func todaysTrips(at workplaces: [Workplace]) -> [Trip] {
+        workplaces.compactMap { todaysTrip(for: $0) }
+    }
+
     func log(_ workplace: Workplace) {
         save {
             // Does nothing if today is already logged.
@@ -77,6 +82,18 @@ final class TodayViewModel {
     func setReimbursed(_ reimbursed: Bool, for trip: Trip) {
         trip.reimbursed = reimbursed
         save { try store.save() }
+    }
+
+    func asksWentHome(for trips: [Trip]) -> Bool {
+        store.asksWentHome(for: trips)
+    }
+
+    func wentHomeBetween(_ trips: [Trip]) -> Bool? {
+        store.wentHomeBetween(trips)
+    }
+
+    func setWentHomeBetween(_ answer: Bool, for trips: [Trip]) {
+        save { try store.setWentHomeBetween(answer, for: trips) }
     }
 
     private func save(_ change: () throws -> Void) {

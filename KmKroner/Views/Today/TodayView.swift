@@ -17,6 +17,7 @@ struct TodayView: View {
 
     var body: some View {
         let active = model.active(workplaces)
+        let trips = model.todaysTrips(at: workplaces)
         NavigationStack {
             ScrollView {
                 VStack {
@@ -36,6 +37,12 @@ struct TodayView: View {
                             },
                             onRemove: { if let trip { model.remove(trip) } }
                         )
+                    }
+                    if model.asksWentHome(for: trips) {
+                        WentHomeQuestion(answer: model.wentHomeBetween(trips)) { answer in
+                            model.setWentHomeBetween(answer, for: trips)
+                        }
+                        .padding(.top, 16)
                     }
                 }
                 // Without this, an empty list has no width and squeezes the overlay.
