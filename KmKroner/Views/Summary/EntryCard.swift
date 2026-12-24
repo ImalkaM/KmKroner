@@ -14,6 +14,7 @@ struct EntryCard: View {
             LabeledContent("Period", value: periodText)
             addressRow("Home", address: entry.route.homeAddress)
             workAddresses
+            days
             LabeledContent("Km per day") {
                 if let km = entry.route.kmPerDay {
                     Text(km, format: .number)
@@ -21,6 +22,7 @@ struct EntryCard: View {
                     Text("TastSelv fills in the km")
                 }
             }
+            bridges
         }
     }
 
@@ -33,6 +35,29 @@ struct EntryCard: View {
         } else {
             ForEach(workplaces.indices, id: \.self) { index in
                 addressRow("Work address \(index + 1)", address: workplaces[index].address)
+            }
+        }
+    }
+
+    /// Only the months with driving, and the total to compare with TastSelv's.
+    @ViewBuilder
+    private var days: some View {
+        let daysPerMonth = entry.daysPerMonth
+        ForEach(daysPerMonth.keys.sorted(), id: \.self) { month in
+            LabeledContent(
+                DayCalendar.copenhagen.monthName(month),
+                value: daysPerMonth[month] ?? 0,
+                format: .number
+            )
+        }
+        LabeledContent("Total days", value: entry.dayCount, format: .number)
+            .bold()
+    }
+
+    private var bridges: some View {
+        ForEach(Bridge.allCases, id: \.self) { bridge in
+            if let count = entry.bridgeDays[bridge] {
+                LabeledContent("Days over \(bridge.name)", value: count, format: .number)
             }
         }
     }
@@ -67,6 +92,6 @@ struct EntryCard: View {
         kmPerDay: nil
     )
     List {
-        EntryCard(entry: TastSelvEntry(route: route, dayKeys: ["2026-11-09"], bridgeDays: [:]))
+        EntryCard(entry: TastSelvEntry(route: route, dayKeys: ["2026-10-30", "2026-11-09"], bridgeDays: [.storebaelt: 2]))
     }
 }
