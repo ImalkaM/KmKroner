@@ -101,12 +101,15 @@ extension SchemaV1 {
         /// The trip as a plain value for TastSelv, with the home of that day.
         func tripRecord(homes: [HomeAddress]) -> TripRecord {
             let home = homes.first { $0.isHome(on: date) }
+            let workAddress = TastSelvWorkplace(
+                id: workplace?.id,
+                name: workplace?.name ?? "",
+                address: workplace?.formattedAddress ?? ""
+            )
             let route = TastSelvRoute(
                 homeID: home?.id,
                 homeAddress: home?.formattedAddress ?? "",
-                workplaceID: workplace?.id,
-                workplaceName: workplace?.name ?? "",
-                workplaceAddress: workplace?.formattedAddress ?? "",
+                workplaces: [workAddress],
                 kmPerDay: totalKm
             )
             return TripRecord(

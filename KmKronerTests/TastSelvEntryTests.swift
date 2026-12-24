@@ -133,9 +133,7 @@ struct TastSelvEntryTests {
         let route = TastSelvRoute(
             homeID: home,
             homeAddress: "",
-            workplaceID: nil,
-            workplaceName: workplace,
-            workplaceAddress: "",
+            workplaces: [TastSelvWorkplace(id: nil, name: workplace, address: "")],
             kmPerDay: km
         )
         return TripRecord(

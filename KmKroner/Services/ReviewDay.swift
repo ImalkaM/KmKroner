@@ -25,7 +25,7 @@ nonisolated struct ReviewDay: Identifiable, Sendable {
         let days = groups.map { dayKey, records in
             ReviewDay(
                 dayKey: dayKey,
-                workplaceNames: records.map(\.route.workplaceName).sorted(),
+                workplaceNames: records.map(\.route.title).sorted(),
                 hasExtraRoundTrips: records.contains { $0.tripCount > 1 }
             )
         }

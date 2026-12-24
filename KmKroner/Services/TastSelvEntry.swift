@@ -5,16 +5,25 @@
 
 import Foundation
 
+/// A work address in TastSelv.
+nonisolated struct TastSelvWorkplace: Hashable, Sendable {
+    let id: UUID?
+    let name: String
+    let address: String
+}
+
 /// What must be the same for days to share one TastSelv entry.
 nonisolated struct TastSelvRoute: Hashable, Sendable {
     /// `nil` when no home is known for that day.
     let homeID: UUID?
     let homeAddress: String
-    let workplaceID: UUID?
-    let workplaceName: String
-    let workplaceAddress: String
+    /// More than one when the user drove straight from job to job.
+    let workplaces: [TastSelvWorkplace]
     /// All round trips that day, so two trips of 18 km are 36.
     let kmPerDay: Double
+
+    /// "Esmark", or "Esmark + Norlax".
+    var title: String { workplaces.map(\.name).joined(separator: " + ") }
 }
 
 /// One day's driving to one workplace.
@@ -76,8 +85,8 @@ nonisolated struct TastSelvEntry: Identifiable, Sendable {
             )
         }
         return entries.sorted { first, second in
-            if first.route.workplaceName != second.route.workplaceName {
-                return first.route.workplaceName < second.route.workplaceName
+            if first.route.title != second.route.title {
+                return first.route.title < second.route.title
             }
             if first.firstDay != second.firstDay {
                 return first.firstDay < second.firstDay
