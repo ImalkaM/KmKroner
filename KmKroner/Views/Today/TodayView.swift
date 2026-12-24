@@ -13,7 +13,7 @@ struct TodayView: View {
     @Environment(WorkplaceStore.self) private var store
     @Environment(HomeStore.self) private var homes
     @Environment(\.scenePhase) private var scenePhase
-    @State private var today = DayCalendar.copenhagen.dayKey(.now)
+    @State private var model = TodayViewModel()
     @State private var isAdding = false
     /// Set while asking why there were extra trips.
     @State private var extraTrips: ExtraTrips?
@@ -21,22 +21,15 @@ struct TodayView: View {
     @State private var justLogged: Trip?
     @State private var errorMessage: String?
 
-    private var active: [Workplace] {
-        let active = workplaces.filter { !$0.isArchived }
-        guard let day = DayCalendar.copenhagen.date(fromDayKey: today) else { return active }
-        return WorkplaceOrder.mostUsedFirst(active, today: day)
-    }
-
     var body: some View {
+        let active = model.active(workplaces)
         NavigationStack {
             ScrollView {
                 VStack {
-                    if let day = DayCalendar.copenhagen.date(fromDayKey: today) {
-                        TodayHeader(today: day)
-                            .padding(.bottom, 8)
-                    }
+                    TodayHeader(today: model.today)
+                        .padding(.bottom, 8)
                     ForEach(active) { workplace in
-                        let trip = todaysTrip(for: workplace)
+                        let trip = model.todaysTrip(for: workplace)
                         LogButton(
                             workplace: workplace,
                             trip: trip,
@@ -86,7 +79,7 @@ struct TodayView: View {
             // Runs again when the app is reopened, so a new day starts unlogged.
             .task(id: scenePhase) {
                 while !Task.isCancelled {
-                    today = DayCalendar.copenhagen.dayKey(.now)
+                    model.refreshToday()
                     try? await Task.sleep(for: .seconds(60))
                 }
             }
@@ -97,10 +90,6 @@ struct TodayView: View {
             .navigationTitle("Today")
             .saveErrorAlert($errorMessage)
         }
-    }
-
-    private func todaysTrip(for workplace: Workplace) -> Trip? {
-        (workplace.trips ?? []).first { $0.dayKey == today }
     }
 
     private func log(_ workplace: Workplace) {
