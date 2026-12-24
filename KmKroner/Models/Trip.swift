@@ -31,6 +31,9 @@ extension SchemaV1 {
         var roundTripKm: Double = 0
         /// Round trips that day, 1–3 (split shifts).
         var tripCount: Int = 1
+        /// Whether the user went home between this and the day's other jobs.
+        /// `nil` until answered; the same on all trips that day.
+        var wentHomeBetween: Bool?
         /// Reimbursed driving doesn't count towards the deduction.
         var reimbursed: Bool = false
         /// Raw storage for `bridge`, snapshotted from the workplace like the km.
