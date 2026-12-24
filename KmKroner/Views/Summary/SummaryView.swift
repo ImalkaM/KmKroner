@@ -13,8 +13,7 @@ struct SummaryView: View {
     @Query private var homes: [HomeAddress]
 
     var body: some View {
-        // As text, because a number would be shown as "2.026".
-        let year = String(model.year)
+        let years = model.years(trips)
         let dayCount = model.dayCount(trips)
         NavigationStack {
             List {
@@ -28,13 +27,22 @@ struct SummaryView: View {
             .overlay {
                 if dayCount == 0 {
                     ContentUnavailableView(
-                        "No days logged in \(year)",
+                        "No days logged in \(String(model.year))",
                         systemImage: "car",
                         description: Text("Log the days you drive to work, and the numbers for TastSelv show up here.")
                     )
                 }
             }
-            .navigationTitle("Summary \(year)")
+            .toolbar {
+                Picker("Year", selection: $model.year) {
+                    ForEach(years, id: \.self) { year in
+                        // As text, because a number would be shown as "2.026".
+                        Text(String(year))
+                    }
+                }
+            }
+            .onChange(of: years) { model.leaveMissingYear(years: years) }
+            .navigationTitle("Summary")
         }
     }
 }
