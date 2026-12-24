@@ -103,6 +103,29 @@ final class TripStore {
         try context.save()
     }
 
+    // MARK: Triangular driving
+
+    /// Whether to ask if the user went home between the day's jobs. Only for
+    /// two or more jobs that count, with one round trip to each.
+    func asksWentHome(for trips: [Trip]) -> Bool {
+        let counted = trips.filter { !$0.reimbursed }
+        return counted.count > 1 && counted.allSatisfy { $0.tripCount == 1 }
+    }
+
+    /// The day's answer. `nil` until given, and again after adding a job.
+    func wentHomeBetween(_ trips: [Trip]) -> Bool? {
+        let counted = trips.filter { !$0.reimbursed }
+        if counted.allSatisfy({ $0.wentHomeBetween == true }) { return true }
+        if counted.allSatisfy({ $0.wentHomeBetween == false }) { return false }
+        return nil
+    }
+
+    /// Saves the answer on all of the day's trips, so they can't disagree.
+    func setWentHomeBetween(_ answer: Bool, for trips: [Trip]) throws {
+        for trip in trips { trip.wentHomeBetween = answer }
+        try context.save()
+    }
+
     // MARK: Backfill
 
     /// How many of `dates` `bulkInsert` would add and skip, without changing anything.

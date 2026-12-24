@@ -35,6 +35,13 @@ struct DayEditorView: View {
                         )
                     }
                 }
+                if store.asksWentHome(for: trips) {
+                    Section {
+                        WentHomeQuestion(answer: store.wentHomeBetween(trips)) { answer in
+                            save { try store.setWentHomeBetween(answer, for: trips) }
+                        }
+                    }
+                }
                 if !trips.isEmpty { totals }
             }
             .overlay {
@@ -73,7 +80,11 @@ struct DayEditorView: View {
     private var totals: some View {
         Section {
             LabeledContent("Total") {
-                Text("\(trips.reduce(0) { $0 + $1.totalKm }, format: .number) km")
+                if store.asksWentHome(for: trips) && store.wentHomeBetween(trips) == false {
+                    Text("TastSelv fills in the km")
+                } else {
+                    Text("\(trips.reduce(0) { $0 + $1.totalKm }, format: .number) km")
+                }
             }
             let crossings = trips.reduce(0) { $0 + $1.bridgePassages }
             if crossings > 0 {

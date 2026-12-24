@@ -171,6 +171,19 @@ struct StoreTests {
         #expect(trip.bridgePassages == crossings)
     }
 
+    @Test func wentHomeIsAskedAgainAfterAddingAJob() throws {
+        try stores.trips.logTrip(workplace: makeWorkplace(), on: .now)
+        try stores.trips.logTrip(workplace: makeWorkplace(), on: .now)
+        let day = DayCalendar.copenhagen.dayKey(.now)
+        #expect(stores.trips.wentHomeBetween(try stores.trips.trips(on: day)) == nil)
+
+        try stores.trips.setWentHomeBetween(false, for: stores.trips.trips(on: day))
+        #expect(stores.trips.wentHomeBetween(try stores.trips.trips(on: day)) == false)
+
+        try stores.trips.logTrip(workplace: makeWorkplace(), on: .now)
+        #expect(stores.trips.wentHomeBetween(try stores.trips.trips(on: day)) == nil)
+    }
+
     @Test func bulkInsertOf250DatesSavesOnceAndSkipsLoggedDays() throws {
         let esmark = try makeWorkplace()
         let calendar = DayCalendar.copenhagen
