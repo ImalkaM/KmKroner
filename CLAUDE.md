@@ -88,9 +88,12 @@ KmKroner.xctestplan   → both test bundles, code coverage on
 - Write tests only where they are really needed: logic where a mistake would
   give wrong km, wrong days or lost data. Skip tests for simple or obvious
   code. Needed tests ship with the code they test.
-- After the plan is confirmed, build the ticket in small chunks, one at a
-  time. Each chunk is one idea (about 30–80 lines) that builds and passes its
-  tests. Show it, explain it in plain words, commit it, then wait for my OK
-  before starting the next one. The plan lists the chunks.
+- After the plan is confirmed, build the ticket one piece at a time. A piece is
+  one type, function or view, however small; changing an existing function
+  counts too. Check that it builds, show its full code, explain it in plain
+  words, then wait for my OK before starting the next one. The plan lists the
+  pieces in build order.
+- Commit when a few pieces that belong together are reviewed, after all checks
+  pass
 - When reviewing existing code, flag non-idiomatic SwiftUI/SwiftData
   patterns even if not directly asked
