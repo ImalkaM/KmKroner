@@ -33,14 +33,20 @@ Denmark, not one user.
 - **ViewModels/** — `@Observable` classes (NOT `ObservableObject`/`@Published`
   — use the Observation framework). Hold presentation logic, talk to
   Services, expose state to Views.
+  Mark every property that doesn't update the UI with `@ObservationIgnored`.
 - **Views/<Feature>/** — grouped by feature, not by type. Keep views dumb:
   they read state and forward user actions to the ViewModel. No business
   logic or data decisions inside a View body.
+  - Factor views into reusable components, composed the idiomatic SwiftUI way.
+  - Use the default Apple system UI. Don't customise it unless told to.
+  - Use only basic, out-of-the-box animations.
 - **Services/** — thin layer between ViewModels and SwiftData (e.g. the
   stores), plus pure logic: date utilities (`DayCalendar`) and grouping
   trips into TastSelv entries. Keep the pure logic free of SwiftUI and
   SwiftData and mark it `nonisolated`, so it stays easy to unit-test and
   callable off the main actor. One app target, no local packages.
+  - Implement every service behind a protocol, named like this:
+    `protocol MeetingService` and `final class MeetingServiceImpl`.
 
 ## Folder structure
 ```
